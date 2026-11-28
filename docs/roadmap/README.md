@@ -41,6 +41,11 @@ it:
   left is the panel the Estate table's prose row lacks -- a thread's topics
   drawn with the same caveat discipline as every other seam -- and the
   looksatwords bridge both ways.
+- **The window as the harness's front end.** The Coverage panel draws each
+  route the harness serves against the routes this window reads or writes
+  ([its section](../ui.md#coverage)). What is left is each row that stops at
+  a route there: a route shown or done in the window, or named as not the
+  window's.
 
 What does not move: the window calculates layout and palette vocabulary and
 nothing else, stores nothing, and shows a producer's caveat verbatim --

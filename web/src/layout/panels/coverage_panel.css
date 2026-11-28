@@ -1,0 +1,37 @@
+/**
+ * The Coverage panel's own marks. Rows, headings and hints are the estate
+ * views' shared classes; this adds the panel's spacing, its links, and the
+ * dot of a route this window does not use, drawn hollow.
+ */
+
+.gl-panel--coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md, 0.75rem);
+  padding: var(--spacing-md, 0.75rem);
+  overflow-y: auto;
+}
+
+.gl-panel--coverage [data-kind="unread"] .estate__dot,
+.gl-panel--coverage [data-kind="unwritten"] .estate__dot {
+  background: none;
+  border: 1px solid var(--c-font-muted);
+}
+
+.gl-panel--coverage [data-kind="unserved"] .estate__dot { background: var(--c-accent); }
+
+.coverage__uses { overflow-wrap: anywhere; }
+
+.coverage__link {
+  display: inline;
+  width: auto;
+  text-transform: none;
+  letter-spacing: normal;
+  font: inherit;
+  color: var(--c-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
