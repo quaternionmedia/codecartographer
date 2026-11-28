@@ -1160,6 +1160,33 @@ as on `/harness/gjgf`. The graph's `metadata` carries `thread` (`source`,
 `id`, `title`), `turns`, `not_drawn`, `mark` and a `caveat` saying that the
 archive states the order of turns and not which turn answers which.
 
+### GET `/harness/coverage`
+
+Each route the harness's own document of its routes lists, read from the
+harness's `/openapi.json`. `routes` carries each one's `method`, `path`,
+`summary` and `group`, a `kind`, and `uses`: this window's `method` and
+`route` that reads or writes it and the `panel` and `label` that shows it.
+`kind` is `read` or `written` for a route this window uses, and `unread` or
+`unwritten` for one it does not, by the route's method. `unserved` lists, in
+the same form with `kind` `unserved`, each route this window uses that the
+harness does not list, its path with each parameter as `{}`. `counts` holds
+how many routes are of each kind and how many are `served`. A harness that
+publishes no such document is `unreadable`. The route reads the harness and
+sends it nothing.
+
+### GET `/harness/coverage/gjgf?layout=&palette_id=`
+
+Those routes as `GraphData`, laid out by `reading_order_layout` unless
+`layout` names another. A node is a group of routes, a route of the
+harness, a route of this window or a panel, with `metadata.kind` `group`,
+the route's kind as above, `window` or `panel`. An edge's `kind` is
+`serves` from a group to a route, `read by` or `written by` from a route to
+this window's route, and `shown in` from that to its panel. A route of kind
+`unread` or `unwritten` has no edge leaving it, its `label` opens with a
+circle, and the edge to it has `style` `dashed`, as does the edge to an
+`unserved` route. The graph's `metadata` carries `counts` and a `caveat`
+that counts the routes not used.
+
 ### GET `/harness/gjgf?layout=&palette_id=&detail=`
 
 The same rows as `GraphData`, laid out by `reading_order_layout` unless

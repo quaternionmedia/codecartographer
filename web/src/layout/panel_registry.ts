@@ -29,6 +29,7 @@ import { createEstatePanel } from './panels/estate_panel';
 import { createCapabilitiesPanel } from './panels/capabilities_panel';
 import { createHarnessPanel } from './panels/harness_panel';
 import { createInteractionsPanel } from './panels/interactions_panel';
+import { createCoveragePanel } from './panels/coverage_panel';
 import { createThreadsPanel } from './panels/threads_panel';
 import { createDesignerPanel } from './panels/designer_panel';
 import { createComposePanel } from './panels/compose_panel';
@@ -47,6 +48,8 @@ export type DockPanelId =
   | 'interactions-panel'
   // A conversation from the harness's archive, its turns drawn, read-only.
   | 'threads-panel'
+  // The harness's routes against the ones this window uses, read-only.
+  | 'coverage-panel'
   // Every shape the harness declares, what each needs and which could run, read-only.
   | 'designer-panel'
   // A design composed here and saved to the harness.
@@ -133,6 +136,15 @@ const PANEL_DEFINITIONS: readonly PanelDefinition[] = [
     config: { type: 'component', componentType: 'threads-panel', id: 'threads-panel', title: '❝ Threads', isClosable: true },
     overflow: 'auto',
     mount: (ctx, el) => m.mount(el, createThreadsPanel(ctx)),
+  },
+  {
+    id: 'coverage-panel',
+    menuLabel: 'Coverage',
+    group: 'harness',
+    answers: 'Each route the harness serves, and whether this window reads it, writes it or does neither.',
+    config: { type: 'component', componentType: 'coverage-panel', id: 'coverage-panel', title: '◐ Coverage', isClosable: true },
+    overflow: 'auto',
+    mount: (ctx, el) => m.mount(el, createCoveragePanel(ctx)),
   },
   {
     id: 'designer-panel',

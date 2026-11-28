@@ -65,7 +65,7 @@ which names the step after it; the last step has no Next.
 
 | | Step | Brings forward | Owns |
 |---|---|---|---|
-| 1 | **Open** | Open, then the Graph panel | Open, Estate, Show, Topology, Capabilities, Overview, Harness, Interactions, Threads, Designer, Compose, Cargo, Graphbase |
+| 1 | **Open** | Open, then the Graph panel | Open, Estate, Show, Topology, Capabilities, Overview, Harness, Interactions, Threads, Designer, Compose, Coverage, Cargo, Graphbase |
 | 2 | **Browse** | Files, then the Graph panel | Files |
 | 3 | **Tune** | Graph Settings, then the Graph panel | Graph Settings |
 | 4 | **Read** | The Graph panel, maximised, which hides every other window | Graph, Chrestomathy |
@@ -104,7 +104,7 @@ answers. `web/src/layout/panel_groups.ts` holds the headings and
 |---|---|---|
 | **Canvas** | this window | Graph, Graph Settings |
 | **Code** | a repository or this disk | Open, Cargo, Chrestomathy, Files, Graphbase |
-| **Harness** | the harness, live | Topology, Harness, Interactions, Threads, Designer, Compose |
+| **Harness** | the harness, live | Topology, Harness, Interactions, Threads, Coverage, Designer, Compose |
 | **Organisation** | the corpus and dossier | Estate, Capabilities, Overview, Show |
 
 Four panels read the organisation and each reads a different thing. *Estate*
@@ -393,6 +393,34 @@ turns differ from the graph's draws the graph again as it was asked for; the
 graph on the canvas stays until the new one arrives, and the Graph panel is
 not brought forward. The archive holds what was exported and indexed, so a
 conversation grows there when it is imported again, and not as it is typed.
+
+### Coverage
+
+Id `coverage-panel`. Opens from the `+` menu.
+
+What the harness serves, against what this window shows of it. The panel
+reads the document the harness publishes of its own routes and sets each
+route beside the routes this window's backend reads or writes. It says how
+many routes the harness lists and how many this window reads and writes,
+then lists the writes this window does not make, the reads it does not
+make, any route this window uses that the harness answering does not list,
+and the routes it uses, each with this window's route and the panel that
+shows it. The panel is read-only, and reads when it opens and when *read
+again* is pressed: a harness's routes change when it is started again.
+
+*draw served against shown* draws the routes in the Graph panel, in reading
+order and with every name written. Left to right: a group of the harness's
+routes, a route, this window's route that reads or writes it, the panel. A
+route this window neither reads nor writes is a row that stops at the
+route: its name opens with a circle, it is drawn in the palette's colour
+for a thing of no known kind, the edge to it is dashed, and nothing stands
+to its right. A route's hover holds its whole path, what the harness calls
+it, and whether this window reads it, writes it or does neither.
+
+What this window uses is a table in its backend, held by a test against the
+paths the backend's sources name, the routes this application serves and
+the panels registered here. It says that a route is used, and not how much
+of the route's answer a panel shows.
 
 ### Capabilities
 

@@ -14,6 +14,10 @@
   panel shows, with what the archive says of itself.
 - `/harness/thread` -- one conversation's counts and its newest turns.
 - `/harness/thread/gjgf` -- that conversation's turns as `GraphData`.
+- `/harness/coverage` -- each route the harness's own document lists, with
+  this window's route and panel that reads or writes it, or neither.
+- `/harness/coverage/gjgf` -- those routes as `GraphData`, a route this
+  window does not use drawn as a row that stops at it.
 
 - `GET /harness/instructions` -- whether this window relays an instruction
   for the request asking, and where one is given when it does not.
@@ -38,8 +42,9 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from codecarto.models.plot_data import PlotOptions
-from codecarto.services import (estate_service, harness_service, instruct_service,
-                                interaction_graph, interaction_service, thread_service)
+from codecarto.services import (coverage_service, estate_service, harness_service,
+                                instruct_service, interaction_graph, interaction_service,
+                                thread_service)
 from codecarto.util.utilities import generate_return
 
 HarnessRouter = APIRouter()
@@ -171,4 +176,39 @@ def harness_thread_gjgf(
     return generate_return(results={
         "graph": graph,
         "metadata": thread_service.metadata(document, made, options),
+    })
+
+
+@HarnessRouter.get("/coverage")
+def harness_coverage() -> dict[str, Any]:
+    """The harness's routes, each with what this window uses of it.
+
+    A plain `def`, so the read of the harness runs in the threadpool.
+    """
+    return generate_return(results=coverage_service.read())
+
+
+@HarnessRouter.get("/coverage/gjgf")
+def harness_coverage_gjgf(
+    layout: str = Query(coverage_service.LAYOUT),
+    palette_id: str = Query("0"),
+) -> dict[str, Any]:
+    """The harness's routes against this window's as `GraphData`.
+
+    A layout nobody registered is `unreadable` with the registered ones
+    named, as on every estate route.
+    """
+    document = coverage_service.read()
+    if "routes" not in document:
+        return generate_return(results=document)
+    options = PlotOptions(layout=layout, palette_id=palette_id, type="d3")
+    made = coverage_service.picture(document)
+    try:
+        graph = coverage_service.as_gjgf(document, made, options)
+    except ValueError as error:
+        return generate_return(results=estate_service.unknown_layout(
+            error, f"/harness/coverage/gjgf?layout={layout}"))
+    return generate_return(results={
+        "graph": graph,
+        "metadata": coverage_service.metadata(document, options),
     })

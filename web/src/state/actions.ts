@@ -639,6 +639,16 @@ export class PlotActions {
   }
 
   /**
+   * The harness's routes against this window's as a graph, on the canvas,
+   * by `layout` or the one Graph Settings holds. Resolves whether it drew.
+   */
+  async drawCoverage(layout?: string): Promise<boolean> {
+    this.stateController.clear();
+    const found = await EstateService.coverageGraph(this.stateController.api.harness, layout ?? this._layout());
+    return this._draw(found, 'coverageProblem');
+  }
+
+  /**
    * One conversation's turns as a graph, on the canvas, by `layout` or the
    * one Graph Settings holds. Resolves whether it drew (`_draw`). With
    * `keep`, the graph on the canvas stays until the new one arrives.
@@ -808,7 +818,7 @@ export class PlotActions {
   private _draw(
     found: SeamOutcome,
     problemField: 'capabilitiesProblem' | 'overviewProblem' | 'showProblem' | 'interactionsProblem'
-      | 'designerProblem' | 'composeProblem' | 'threadProblem',
+      | 'designerProblem' | 'composeProblem' | 'threadProblem' | 'coverageProblem',
   ): boolean {
     const patch: Record<string, unknown> = {};
     if (isProblem(found)) {

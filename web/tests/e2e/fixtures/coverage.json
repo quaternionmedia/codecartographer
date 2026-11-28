@@ -1,0 +1,334 @@
+{
+ "status": 200,
+ "message": "Success",
+ "results": {
+  "where": "http://harness/openapi.json",
+  "title": "A Harness",
+  "version": "9",
+  "routes": [
+   {
+    "method": "GET",
+    "path": "/health",
+    "summary": "Health",
+    "group": "the server",
+    "kind": "read",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/interactions",
+      "panel": "interactions-panel",
+      "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/human/requests",
+    "summary": "List Human Requests",
+    "group": "human",
+    "kind": "read",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/data",
+      "panel": "harness-panel",
+      "label": "Harness"
+     },
+     {
+      "method": "GET",
+      "route": "/harness/interactions",
+      "panel": "interactions-panel",
+      "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/v1/human/requests",
+    "summary": "Create Human Request",
+    "group": "human",
+    "kind": "unwritten",
+    "uses": []
+   },
+   {
+    "method": "POST",
+    "path": "/v1/instructions",
+    "summary": "Record Instruction",
+    "group": "instructions",
+    "kind": "written",
+    "uses": [
+     {
+      "method": "POST",
+      "route": "/harness/instructions",
+      "panel": "harness-panel",
+      "label": "Harness"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/threads",
+    "summary": "List Threads",
+    "group": "threads",
+    "kind": "read",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/threads",
+      "panel": "threads-panel",
+      "label": "Threads"
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/v1/threads/import",
+    "summary": "Import Export",
+    "group": "threads",
+    "kind": "unwritten",
+    "uses": []
+   },
+   {
+    "method": "GET",
+    "path": "/v1/threads/{source}/{identifier}",
+    "summary": "Get Thread",
+    "group": "threads",
+    "kind": "read",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/thread",
+      "panel": "threads-panel",
+      "label": "Threads"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/tools",
+    "summary": "List Tools",
+    "group": "tools",
+    "kind": "unread",
+    "uses": []
+   }
+  ],
+  "unserved": [
+   {
+    "method": "GET",
+    "path": "/v1/invocations",
+    "summary": "",
+    "group": "invocations",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/data",
+      "panel": "harness-panel",
+      "label": "Harness"
+     },
+     {
+      "method": "GET",
+      "route": "/harness/interactions",
+      "panel": "interactions-panel",
+      "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/human/requests/{}",
+    "summary": "",
+    "group": "human",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/interactions",
+      "panel": "interactions-panel",
+      "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/instructions",
+    "summary": "",
+    "group": "instructions",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/data",
+      "panel": "harness-panel",
+      "label": "Harness"
+     },
+     {
+      "method": "GET",
+      "route": "/harness/interactions",
+      "panel": "interactions-panel",
+      "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology",
+    "summary": "",
+    "group": "topology",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/topology/available",
+      "panel": "topology-panel",
+      "label": "Topology"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology/shape/{}",
+    "summary": "",
+    "group": "topology",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/topology/gjgf",
+      "panel": "topology-panel",
+      "label": "Topology"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology/relations/{}",
+    "summary": "",
+    "group": "topology",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/topology/gjgf",
+      "panel": "topology-panel",
+      "label": "Topology"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology/encoding",
+    "summary": "",
+    "group": "topology",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/estate/seams",
+      "panel": "estate-panel",
+      "label": "Estate"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/orchestration/plane",
+    "summary": "",
+    "group": "orchestration",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/designer/data",
+      "panel": "designer-panel",
+      "label": "Designer"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/orchestration/runnable",
+    "summary": "",
+    "group": "orchestration",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/designer/data",
+      "panel": "designer-panel",
+      "label": "Designer"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topologies",
+    "summary": "",
+    "group": "topologies",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/designer/designs",
+      "panel": "compose-panel",
+      "label": "Compose"
+     }
+    ]
+   },
+   {
+    "method": "POST",
+    "path": "/v1/topologies",
+    "summary": "",
+    "group": "topologies",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "POST",
+      "route": "/designer/designs",
+      "panel": "compose-panel",
+      "label": "Compose"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology-components",
+    "summary": "",
+    "group": "topology-components",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/designer/designs",
+      "panel": "compose-panel",
+      "label": "Compose"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/topology/schema/{}",
+    "summary": "",
+    "group": "topology",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/designer/schema/{kind}",
+      "panel": "compose-panel",
+      "label": "Compose"
+     }
+    ]
+   }
+  ],
+  "counts": {
+   "read": 4,
+   "written": 1,
+   "unread": 1,
+   "unwritten": 2,
+   "served": 8,
+   "unserved": 13
+  },
+  "caveat": "Read left to right: a group of the harness's routes, a route, this window's route that reads or writes it, the panel that shows it. A row that stops at a route, its name opening with a circle, is a route this window neither reads nor writes. The routes are the harness's own document of them; what this window uses is a table in its backend, which says that a route is used and not how much of its answer a panel shows. Not used by this window: 1 route(s) it could read and 2 it could write. Used by this window and not listed by this harness: 13."
+ }
+}

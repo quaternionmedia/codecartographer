@@ -110,6 +110,16 @@ export class EstateService {
     return read(get, `${harnessUrl}/threads${listQuery(source, titled)}`);
   }
 
+  /** The harness's routes, each with what this window uses of it. */
+  public static coverage(harnessUrl: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/coverage`);
+  }
+
+  /** Those routes as a graph, laid out by the server. */
+  public static coverageGraph(harnessUrl: string, layout?: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/coverage/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
+  }
+
   /** One conversation's counts and newest turns. */
   public static thread(harnessUrl: string, chosen: Chosen): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/thread${threadQuery(chosen)}`);
