@@ -46,6 +46,12 @@ it:
   ([its section](../ui.md#coverage)). What is left is each row that stops at
   a route there: a route shown or done in the window, or named as not the
   window's.
+- **The window as the one pane on the harness.** The same panel draws what
+  each other surface of the estate calls of the harness against what this
+  window uses. What is left is each row that stops there, a route another
+  surface calls and this window does not; each surface saying what it
+  calls, in place of the table this window keeps of it; and what a surface
+  shows that is not the harness's, which that drawing does not hold.
 
 What does not move: the window calculates layout and palette vocabulary and
 nothing else, stores nothing, and shows a producer's caveat verbatim --

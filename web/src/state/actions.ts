@@ -649,6 +649,17 @@ export class PlotActions {
   }
 
   /**
+   * What each other surface calls of the harness against this window's
+   * routes and panels, on the canvas, by `layout` or the one Graph Settings
+   * holds. Resolves whether it drew.
+   */
+  async drawSurfaces(layout?: string): Promise<boolean> {
+    this.stateController.clear();
+    const found = await EstateService.surfacesGraph(this.stateController.api.harness, layout ?? this._layout());
+    return this._draw(found, 'coverageProblem');
+  }
+
+  /**
    * One conversation's turns as a graph, on the canvas, by `layout` or the
    * one Graph Settings holds. Resolves whether it drew (`_draw`). With
    * `keep`, the graph on the canvas stays until the new one arrives.

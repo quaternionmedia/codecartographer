@@ -7,8 +7,11 @@
  * `fixtures/coverage-graph.json`, which are what the real routes, serializer
  * and layout return for the invented harness `tests/test_coverage.py` stands
  * in. That harness lists eight routes; this window uses five of them and
- * uses others it does not list. The panel, the state actions, the wording
- * functions and the canvas all run as shipped.
+ * uses others it does not list. `/harness/surfaces` and its graph are
+ * stubbed the same way with `fixtures/surfaces.json` and
+ * `fixtures/surfaces-graph.json`, what the real routes return for the three
+ * surfaces `tests/test_surfaces.py` invents. The panel, the state actions,
+ * the wording functions and the canvas all run as shipped.
  *
  * Each test names the mutation it was seen to fail under.
  */
@@ -31,8 +34,13 @@ const envelope = (results: unknown) => ({
   body: JSON.stringify({ status: 200, message: 'Success', results }),
 });
 
+const SURFACES = 'tests/e2e/fixtures/surfaces.json';
+const SURFACES_GRAPH = 'tests/e2e/fixtures/surfaces-graph.json';
+
 const listAnswer = { status: 200, contentType: 'application/json', path: LIST };
 const graphAnswer = { status: 200, contentType: 'application/json', path: GRAPH };
+const surfacesAnswer = { status: 200, contentType: 'application/json', path: SURFACES };
+const surfacesGraphAnswer = { status: 200, contentType: 'application/json', path: SURFACES_GRAPH };
 const DOWN = {
   unreachable: true, problem: 'nothing is answering at http://127.0.0.1:3999',
   remedy: 'start it with `uv run qm dashboard --start harness`', where: 'http://127.0.0.1:3999/openapi.json',
@@ -53,13 +61,21 @@ async function openCoverage(page: Page): Promise<void> {
   await page.locator('.gl-panel--coverage').waitFor({ state: 'visible' });
 }
 
-/** Stand in for the two routes, each matched by its own path. */
+/** Stand in for the four routes, each matched by its own path. */
 async function stand(page: Page, how: {
   list?: () => Record<string, unknown>; graph?: () => Record<string, unknown>;
+  surfaces?: () => Record<string, unknown>; surfacesGraph?: () => Record<string, unknown>;
 } = {}): Promise<void> {
   await page.route(/\/harness\/coverage(\?|$)/, (route) => route.fulfill(how.list ? how.list() : listAnswer));
   await page.route(/\/harness\/coverage\/gjgf/, (route) => route.fulfill(how.graph ? how.graph() : graphAnswer));
+  await page.route(/\/harness\/surfaces(\?|$)/,
+    (route) => route.fulfill(how.surfaces ? how.surfaces() : surfacesAnswer));
+  await page.route(/\/harness\/surfaces\/gjgf/,
+    (route) => route.fulfill(how.surfacesGraph ? how.surfacesGraph() : surfacesGraphAnswer));
 }
+
+const surface = (page: Page, name: string) =>
+  page.locator(`.gl-panel--coverage [data-coverage="surfaces"] [data-surface="${name}"]`);
 
 test('the routes are counted and listed by whether this window uses them', async ({ page }) => {
   // Mutations: list every route under the reads not made -- a route in use
@@ -124,7 +140,10 @@ test('a harness that is not answering is its sentence, and reading again lists t
   // Mutations: list no route and say nothing -- it reads as a harness that
   // serves nothing; make *try again* do nothing.
   let down = true;
-  await stand(page, { list: () => (down ? envelope(DOWN) : listAnswer) });
+  await stand(page, {
+    list: () => (down ? envelope(DOWN) : listAnswer),
+    surfaces: () => (down ? envelope(DOWN) : surfacesAnswer),
+  });
   await openCoverage(page);
   const panel = page.locator('.gl-panel--coverage');
   await expect(panel).toContainText('nothing is answering at http://127.0.0.1:3999');
@@ -132,8 +151,9 @@ test('a harness that is not answering is its sentence, and reading again lists t
   await expect(panel.locator('.coverage__route')).toHaveCount(0);
   await expect(panel.locator('.coverage__draw')).toHaveCount(0);
   down = false;
-  await panel.getByRole('button', { name: /again/i }).click();
+  await panel.locator('[data-coverage="summary"]').getByRole('button', { name: /again/i }).click();
   await expect(rows(page, 'unread')).toHaveCount(1);
+  await expect(panel.locator('.coverage__surface')).toHaveCount(3);
   await expect(panel).not.toContainText('nothing is answering');
 });
 
@@ -169,4 +189,65 @@ test('read again asks the harness again and shows what it now lists', async ({ p
   await expect(rows(page, 'unread')).toHaveCount(0);
   await expect(rows(page, 'used')).toHaveCount(6);
   await expect(page.locator('.coverage__holes')).toHaveText('not used by this window: 0 it could read and 2 it could write');
+});
+
+test('each other surface says what it calls of the harness and what this window does not use', async ({ page }) => {
+  // Mutations: leave a surface that calls nothing out of the list; show
+  // every route a surface calls as not used; leave the list of routes left
+  // out of the panel.
+  await stand(page);
+  await openCoverage(page);
+  const panel = page.locator('.gl-panel--coverage');
+  await expect(panel.locator('.coverage__calling')).toHaveText(
+    '2 of 3 other surfaces call the harness; 2 of the routes they call are not used by this window');
+  await expect(panel.locator('.coverage__surface')).toHaveCount(3);
+  await expect(surface(page, 'terminal').locator('.estate__name')).toHaveText('terminal · dossier');
+  await expect(surface(page, 'terminal').locator('.coverage__calls')).toHaveText(
+    'calls 5 of the harness\'s routes; this window uses 2 of them; 2 it does not; 1 this harness does not list');
+  await expect(surface(page, 'terminal').locator('.coverage__left')).toHaveText('POST /v1/threads/import; GET /v1/tools');
+  await expect(surface(page, 'editor').locator('.coverage__calls')).toHaveText('calls none of the harness\'s routes');
+  await expect(surface(page, 'editor').locator('.coverage__left')).toHaveCount(0);
+  await expect(rows(page, 'left')).toHaveCount(2);
+  const tools = page.locator('[data-coverage="left"] [data-route="GET /v1/tools"]');
+  await expect(tools.locator('.coverage__called')).toHaveText('called by terminal, prose');
+});
+
+test('the surfaces are drawn, and a route this window does not use is a row that stops', async ({ page }) => {
+  // Mutations: ask for the coverage graph -- the canvas holds no surface;
+  // ask without the reading order -- the first drawing is by Graph
+  // Settings' algorithm.
+  await stand(page);
+  await openCoverage(page);
+  const asked = page.waitForRequest(/\/harness\/surfaces\/gjgf/);
+  await page.locator('.coverage__draw-surfaces').click();
+  expect(new URL((await asked).url()).searchParams.get('layout')).toBe('Reading_Order');
+  await expect(node(page, 'surface:terminal')).toBeVisible({ timeout: SETTLED });
+  await expect(edge(page, 'surface:terminal', 'route:terminal:GET /v1/tools')).toHaveCount(1);
+  await expect(leaving(page, 'route:terminal:GET /v1/tools')).toHaveCount(0);
+  await expect(edge(page, 'route:prose:GET /v1/threads', 'window:GET /harness/threads')).toHaveCount(1);
+  await expect(edge(page, 'window:GET /harness/threads', 'panel:threads-panel')).toHaveCount(1);
+  await expect(node(page, 'surface:editor')).toContainText('calls none of the harness');
+  await expect(leaving(page, 'surface:editor')).toHaveCount(0);
+});
+
+test('the surfaces graph on the canvas says what cannot be read from it', async ({ page }) => {
+  // Mutation: give the provenance another kind -- the caveat is not shown under the panel.
+  await stand(page);
+  await openCoverage(page);
+  await page.locator('.coverage__draw-surfaces').click();
+  await expect(node(page, 'surface:terminal')).toBeVisible({ timeout: SETTLED });
+  await page.locator('.lm_tab', { hasText: 'Coverage' }).click();
+  await expect(page.locator('.gl-panel--coverage')).toContainText('not held against them');
+});
+
+test('the surfaces of a harness that is not answering are its sentence, and the routes stay listed', async ({ page }) => {
+  // Mutation: list no surface and say nothing -- it reads as an estate where nothing else calls the harness.
+  await stand(page, { surfaces: () => envelope(DOWN) });
+  await openCoverage(page);
+  const section = page.locator('.gl-panel--coverage [data-coverage="surfaces"]');
+  await expect(section).toContainText('nothing is answering at http://127.0.0.1:3999');
+  await expect(section).toContainText('No surface is listed');
+  await expect(section.locator('.coverage__surface')).toHaveCount(0);
+  await expect(section.locator('.coverage__draw-surfaces')).toHaveCount(0);
+  await expect(rows(page, 'used')).toHaveCount(5);
 });

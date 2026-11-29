@@ -1,0 +1,411 @@
+{
+ "status": 200,
+ "message": "Success",
+ "results": {
+  "graph": {
+   "nodes": {
+    "surface:terminal": {
+     "label": "terminal",
+     "metadata": {
+      "kind": "surface",
+      "hover": "terminal — dossier, the front end in a terminal; read at dossier abc1234 — it calls 5 of the harness's routes",
+      "rank": 0,
+      "label_at": "left",
+      "column": "who",
+      "type": "Input",
+      "base": "topology.input",
+      "shape": "circle",
+      "color": "#6db2ff",
+      "size": 45.0,
+      "click": "<p>terminal — dossier, the front end in a terminal; read at dossier abc1234 — it calls 5 of the harness&#x27;s routes</p>",
+      "x": 0.0,
+      "y": 144.0
+     }
+    },
+    "route:terminal:GET /v1/threads": {
+     "label": "GET threads",
+     "metadata": {
+      "kind": "read",
+      "hover": "GET /v1/threads · List Threads — this window reads it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Worker",
+      "base": "topology.worker",
+      "shape": "rectangle",
+      "color": "#8ab4f8",
+      "size": 30.0,
+      "click": "<p>GET /v1/threads · List Threads — this window reads it</p>",
+      "x": 180.0,
+      "y": 72.0
+     }
+    },
+    "window:GET /harness/threads": {
+     "label": "GET /harness/threads",
+     "metadata": {
+      "kind": "window",
+      "hover": "GET /harness/threads — a route of this window",
+      "rank": 0,
+      "label_at": "above",
+      "column": "question",
+      "type": "Gate",
+      "base": "topology.gate",
+      "shape": "hexagon",
+      "color": "#e0c069",
+      "size": 35.0,
+      "click": "<p>GET /harness/threads — a route of this window</p>",
+      "x": 470.0,
+      "y": 72.0
+     }
+    },
+    "panel:threads-panel": {
+     "label": "Threads",
+     "metadata": {
+      "kind": "panel",
+      "hover": "the Threads panel",
+      "rank": 0,
+      "label_at": "right",
+      "column": "answerer",
+      "type": "Store",
+      "base": "topology.store",
+      "shape": "rectangle",
+      "color": "#5ac8b0",
+      "size": 35.0,
+      "click": "<p>the Threads panel</p>",
+      "x": 610.0,
+      "y": 90.0
+     }
+    },
+    "route:terminal:GET /v1/threads/{}/{}": {
+     "label": "GET threads/{…}/{…}",
+     "metadata": {
+      "kind": "read",
+      "hover": "GET /v1/threads/{source}/{identifier} · Get Thread — this window reads it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Worker",
+      "base": "topology.worker",
+      "shape": "rectangle",
+      "color": "#8ab4f8",
+      "size": 30.0,
+      "click": "<p>GET /v1/threads/{source}/{identifier} · Get Thread — this window reads it</p>",
+      "x": 180.0,
+      "y": 108.0
+     }
+    },
+    "window:GET /harness/thread": {
+     "label": "GET /harness/thread",
+     "metadata": {
+      "kind": "window",
+      "hover": "GET /harness/thread — a route of this window",
+      "rank": 0,
+      "label_at": "above",
+      "column": "question",
+      "type": "Gate",
+      "base": "topology.gate",
+      "shape": "hexagon",
+      "color": "#e0c069",
+      "size": 35.0,
+      "click": "<p>GET /harness/thread — a route of this window</p>",
+      "x": 470.0,
+      "y": 108.0
+     }
+    },
+    "route:terminal:POST /v1/threads/import": {
+     "label": "○ POST threads/import",
+     "metadata": {
+      "kind": "unwritten",
+      "hover": "POST /v1/threads/import · Import Export — this window does not write it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Unknown",
+      "base": "unknown",
+      "shape": "circle",
+      "color": "gray",
+      "size": 20.0,
+      "click": "<p>POST /v1/threads/import · Import Export — this window does not write it</p>",
+      "x": 180.0,
+      "y": 144.0
+     }
+    },
+    "route:terminal:GET /v1/tools": {
+     "label": "○ GET tools",
+     "metadata": {
+      "kind": "unread",
+      "hover": "GET /v1/tools · List Tools — this window does not read it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Unknown",
+      "base": "unknown",
+      "shape": "circle",
+      "color": "gray",
+      "size": 20.0,
+      "click": "<p>GET /v1/tools · List Tools — this window does not read it</p>",
+      "x": 180.0,
+      "y": 180.0
+     }
+    },
+    "route:terminal:POST /v1/threads": {
+     "label": "POST threads",
+     "metadata": {
+      "kind": "unlisted",
+      "hover": "POST /v1/threads — the surface calls it and this harness does not list it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Output",
+      "base": "topology.output",
+      "shape": "circle",
+      "color": "#b39ddb",
+      "size": 40.0,
+      "click": "<p>POST /v1/threads — the surface calls it and this harness does not list it</p>",
+      "x": 180.0,
+      "y": 216.0
+     }
+    },
+    "surface:prose": {
+     "label": "prose",
+     "metadata": {
+      "kind": "surface",
+      "hover": "prose — looksatwords, reads conversations; read at looksatwords def5678 — it calls 2 of the harness's routes",
+      "rank": 0,
+      "label_at": "left",
+      "column": "who",
+      "type": "Input",
+      "base": "topology.input",
+      "shape": "circle",
+      "color": "#6db2ff",
+      "size": 45.0,
+      "click": "<p>prose — looksatwords, reads conversations; read at looksatwords def5678 — it calls 2 of the harness&#x27;s routes</p>",
+      "x": 0.0,
+      "y": 18.0
+     }
+    },
+    "route:prose:GET /v1/threads": {
+     "label": "GET threads",
+     "metadata": {
+      "kind": "read",
+      "hover": "GET /v1/threads · List Threads — this window reads it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Worker",
+      "base": "topology.worker",
+      "shape": "rectangle",
+      "color": "#8ab4f8",
+      "size": 30.0,
+      "click": "<p>GET /v1/threads · List Threads — this window reads it</p>",
+      "x": 180.0,
+      "y": 0.0
+     }
+    },
+    "route:prose:GET /v1/tools": {
+     "label": "○ GET tools",
+     "metadata": {
+      "kind": "unread",
+      "hover": "GET /v1/tools · List Tools — this window does not read it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Unknown",
+      "base": "unknown",
+      "shape": "circle",
+      "color": "gray",
+      "size": 20.0,
+      "click": "<p>GET /v1/tools · List Tools — this window does not read it</p>",
+      "x": 180.0,
+      "y": 36.0
+     }
+    },
+    "surface:editor": {
+     "label": "○ editor",
+     "metadata": {
+      "kind": "apart",
+      "hover": "editor — alfred, a video editor; read at alfred 0123abc — it calls none of the harness's routes",
+      "rank": 0,
+      "label_at": "left",
+      "column": "who",
+      "type": "Unknown",
+      "base": "unknown",
+      "shape": "circle",
+      "color": "gray",
+      "size": 20.0,
+      "click": "<p>editor — alfred, a video editor; read at alfred 0123abc — it calls none of the harness&#x27;s routes</p>",
+      "x": 0.0,
+      "y": 252.0
+     }
+    }
+   },
+   "edges": [
+    {
+     "source": "surface:terminal",
+     "target": "route:terminal:GET /v1/threads",
+     "label": "reads",
+     "metadata": {
+      "kind": "reads",
+      "color": "#6db2ff",
+      "style": "solid",
+      "hover": "terminal reads GET /v1/threads",
+      "title": "terminal reads GET /v1/threads"
+     }
+    },
+    {
+     "source": "surface:terminal",
+     "target": "route:terminal:GET /v1/threads/{}/{}",
+     "label": "reads",
+     "metadata": {
+      "kind": "reads",
+      "color": "#6db2ff",
+      "style": "solid",
+      "hover": "terminal reads GET /v1/threads/{source}/{identifier}",
+      "title": "terminal reads GET /v1/threads/{source}/{identifier}"
+     }
+    },
+    {
+     "source": "surface:terminal",
+     "target": "route:terminal:POST /v1/threads/import",
+     "label": "writes",
+     "metadata": {
+      "kind": "writes",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "terminal writes POST /v1/threads/import",
+      "title": "terminal writes POST /v1/threads/import"
+     }
+    },
+    {
+     "source": "surface:terminal",
+     "target": "route:terminal:GET /v1/tools",
+     "label": "reads",
+     "metadata": {
+      "kind": "reads",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "terminal reads GET /v1/tools",
+      "title": "terminal reads GET /v1/tools"
+     }
+    },
+    {
+     "source": "surface:terminal",
+     "target": "route:terminal:POST /v1/threads",
+     "label": "writes",
+     "metadata": {
+      "kind": "writes",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "terminal writes POST /v1/threads",
+      "title": "terminal writes POST /v1/threads"
+     }
+    },
+    {
+     "source": "route:terminal:GET /v1/threads",
+     "target": "window:GET /harness/threads",
+     "label": "read by",
+     "metadata": {
+      "kind": "read by",
+      "color": "#5ac8b0",
+      "style": "solid",
+      "hover": "GET /v1/threads is read by GET /harness/threads",
+      "title": "GET /v1/threads is read by GET /harness/threads"
+     }
+    },
+    {
+     "source": "window:GET /harness/threads",
+     "target": "panel:threads-panel",
+     "label": "shown in",
+     "metadata": {
+      "kind": "shown in",
+      "color": "#b39ddb",
+      "style": "solid",
+      "hover": "GET /harness/threads is shown in the Threads panel",
+      "title": "GET /harness/threads is shown in the Threads panel"
+     }
+    },
+    {
+     "source": "route:terminal:GET /v1/threads/{}/{}",
+     "target": "window:GET /harness/thread",
+     "label": "read by",
+     "metadata": {
+      "kind": "read by",
+      "color": "#5ac8b0",
+      "style": "solid",
+      "hover": "GET /v1/threads/{source}/{identifier} is read by GET /harness/thread",
+      "title": "GET /v1/threads/{source}/{identifier} is read by GET /harness/thread"
+     }
+    },
+    {
+     "source": "window:GET /harness/thread",
+     "target": "panel:threads-panel",
+     "label": "shown in",
+     "metadata": {
+      "kind": "shown in",
+      "color": "#b39ddb",
+      "style": "solid",
+      "hover": "GET /harness/thread is shown in the Threads panel",
+      "title": "GET /harness/thread is shown in the Threads panel"
+     }
+    },
+    {
+     "source": "surface:prose",
+     "target": "route:prose:GET /v1/threads",
+     "label": "reads",
+     "metadata": {
+      "kind": "reads",
+      "color": "#6db2ff",
+      "style": "solid",
+      "hover": "prose reads GET /v1/threads",
+      "title": "prose reads GET /v1/threads"
+     }
+    },
+    {
+     "source": "surface:prose",
+     "target": "route:prose:GET /v1/tools",
+     "label": "reads",
+     "metadata": {
+      "kind": "reads",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "prose reads GET /v1/tools",
+      "title": "prose reads GET /v1/tools"
+     }
+    },
+    {
+     "source": "route:prose:GET /v1/threads",
+     "target": "window:GET /harness/threads",
+     "label": "read by",
+     "metadata": {
+      "kind": "read by",
+      "color": "#5ac8b0",
+      "style": "solid",
+      "hover": "GET /v1/threads is read by GET /harness/threads",
+      "title": "GET /v1/threads is read by GET /harness/threads"
+     }
+    }
+   ],
+   "directed": true,
+   "metadata": {
+    "kind": "surfaces",
+    "source": "http://harness/openapi.json",
+    "dense": true
+   }
+  },
+  "metadata": {
+   "kind": "surfaces",
+   "source": "http://harness/openapi.json",
+   "layout": "Reading_Order",
+   "type": "d3",
+   "palette_id": "0",
+   "names": true,
+   "counts": {
+    "surfaces": 3,
+    "calling": 2,
+    "left": 2,
+    "unlisted": 1
+   },
+   "caveat": "Read left to right: a surface of the estate, a route of the harness it calls, this window's route that uses the same route, the panel. A row that stops at a route, its name opening with a circle, is a route the surface calls and this window does not. A surface under the rows calls none of the harness's routes. What each surface calls is a table in this backend, read from that repository's sources at the commit the surface's hover names and not held against them. A row that runs on says this window uses the route, not that it shows what the surface shows of the answer. Called by another surface and not used by this window: 2 route(s). Called by a surface and not listed by this harness: 1."
+  }
+ }
+}

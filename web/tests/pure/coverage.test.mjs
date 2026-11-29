@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  UNREAD, UNWRITTEN, holesShown, ofKind, routeShown, serverShown, usedShown, usesShown,
+  UNREAD, UNWRITTEN, calledByShown, holesShown, leftOf, ofKind, routeShown, serverShown, surfaceNamed,
+  surfaceShown, surfacesShown, usedShown, usesShown,
 } from '../../dist-pure/features/estate/coverage.js';
 
 const route = (method, path, kind, uses = []) => ({ method, path, summary: '', group: 'g', kind, uses });
@@ -52,4 +53,45 @@ test('the harness is named as it names itself, and not named when it does not', 
   assert.equal(serverShown('A Harness', '9'), 'A Harness 9');
   assert.equal(serverShown('A Harness', undefined), 'A Harness');
   assert.equal(serverShown(undefined, '9'), '');
+});
+
+test('the surfaces that call the harness are counted, and what that leaves this window', () => {
+  // Mutations: swap the two counts of surfaces; say `0 of the routes` of an estate this window covers.
+  assert.equal(surfacesShown({ surfaces: 5, calling: 3, left: 10 }),
+    '3 of 5 other surfaces call the harness; 10 of the routes they call are not used by this window');
+  assert.equal(surfacesShown({ surfaces: 2, calling: 1, left: 0 }),
+    '1 of 2 other surfaces call the harness; this window uses every route they call');
+  assert.equal(surfacesShown(undefined), '0 of 0 other surfaces call the harness; this window uses every route they call');
+});
+
+test('a surface says what it calls and how much of that this window uses', () => {
+  // Mutations: say `calls 0 of the harness's routes` of a surface that
+  // calls none; leave the routes not used out; leave the unlisted out.
+  assert.equal(surfaceShown({ calls: 13, shown: 7, left: 6, unlisted: 0 }),
+    'calls 13 of the harness\'s routes; this window uses 7 of them; 6 it does not');
+  assert.equal(surfaceShown({ calls: 3, shown: 3, left: 0, unlisted: 0 }),
+    'calls 3 of the harness\'s routes; this window uses 3 of them');
+  assert.equal(surfaceShown({ calls: 5, shown: 2, left: 2, unlisted: 1 }),
+    'calls 5 of the harness\'s routes; this window uses 2 of them; 2 it does not; 1 this harness does not list');
+  assert.equal(surfaceShown({ calls: 0 }), 'calls none of the harness\'s routes');
+});
+
+test('a surface is named by what the estate calls it and its repository', () => {
+  // Mutation: name it by its repository alone.
+  assert.equal(surfaceNamed({ name: 'terminal', repository: 'dossier' }), 'terminal · dossier');
+});
+
+test('the routes a surface calls that this window does not use are named, and no other', () => {
+  // Mutations: name every route it calls; name the unlisted among them.
+  const routes = [route('GET', '/v1/threads', 'read'), route('GET', '/v1/tools', UNREAD),
+    route('POST', '/v1/threads/import', UNWRITTEN), route('POST', '/v1/tools/{}', 'unlisted')];
+  assert.equal(leftOf({ routes }), 'GET /v1/tools; POST /v1/threads/import');
+  assert.equal(leftOf({ routes: [routes[0]] }), '');
+  assert.equal(leftOf(undefined), '');
+});
+
+test('a route left says each surface that calls it', () => {
+  // Mutation: name the first surface alone.
+  assert.equal(calledByShown(['terminal', 'prose']), 'called by terminal, prose');
+  assert.equal(calledByShown([]), '');
 });
