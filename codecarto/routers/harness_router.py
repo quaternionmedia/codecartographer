@@ -49,7 +49,7 @@ from codecarto.models.plot_data import PlotOptions
 from codecarto.services import (coverage_service, estate_service, harness_service,
                                 surface_service,
                                 instruct_service, interaction_graph, interaction_service,
-                                thread_service)
+                                thread_service, tool_service)
 from codecarto.util.utilities import generate_return
 
 HarnessRouter = APIRouter()
@@ -95,6 +95,15 @@ async def harness_data() -> dict[str, Any]:
     each of three reads, and the event loop keeps serving meanwhile.
     """
     return generate_return(results=await run_in_threadpool(harness_service.read))
+
+
+@HarnessRouter.get("/tools")
+def harness_tools() -> dict[str, Any]:
+    """The tools the harness offers and what each takes. Runs none of them.
+
+    A plain `def`, so the read of the harness runs in the threadpool.
+    """
+    return generate_return(results=tool_service.read())
 
 
 @HarnessRouter.get("/interactions")

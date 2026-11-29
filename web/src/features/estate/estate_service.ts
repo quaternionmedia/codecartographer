@@ -105,6 +105,11 @@ export class EstateService {
     return instructOutcome(await RequestHandler.postRequest(url, body).catch(() => null), url);
   }
 
+  /** The tools the harness offers and what each takes. */
+  public static tools(harnessUrl: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/tools`);
+  }
+
   /** The conversations the harness's archive lists, narrowed by a source and a text. */
   public static threads(harnessUrl: string, source = '', titled = ''): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/threads${listQuery(source, titled)}`);

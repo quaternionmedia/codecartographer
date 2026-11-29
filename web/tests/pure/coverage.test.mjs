@@ -19,9 +19,9 @@ const route = (method, path, kind, uses = []) => ({ method, path, summary: '', g
 test('the routes of one kind are kept in the order the document lists them', () => {
   // Mutations: keep every route -- a route in use is listed as not used;
   // sort by path -- the second of a kind comes first.
-  const routes = [route('GET', '/v1/tools', UNREAD), route('POST', '/v1/a', UNWRITTEN), route('GET', '/v1/b', 'read'),
+  const routes = [route('GET', '/v1/tongs', UNREAD), route('POST', '/v1/a', UNWRITTEN), route('GET', '/v1/b', 'read'),
     route('GET', '/v1/a', UNREAD)];
-  assert.deepEqual(ofKind(routes, UNREAD).map((found) => found.path), ['/v1/tools', '/v1/a']);
+  assert.deepEqual(ofKind(routes, UNREAD).map((found) => found.path), ['/v1/tongs', '/v1/a']);
   assert.deepEqual(ofKind(routes, UNWRITTEN).map(routeShown), ['POST /v1/a']);
   assert.deepEqual(ofKind(undefined, UNREAD), []);
 });
@@ -83,9 +83,9 @@ test('a surface is named by what the estate calls it and its repository', () => 
 
 test('the routes a surface calls that this window does not use are named, and no other', () => {
   // Mutations: name every route it calls; name the unlisted among them.
-  const routes = [route('GET', '/v1/threads', 'read'), route('GET', '/v1/tools', UNREAD),
-    route('POST', '/v1/threads/import', UNWRITTEN), route('POST', '/v1/tools/{}', 'unlisted')];
-  assert.equal(leftOf({ routes }), 'GET /v1/tools; POST /v1/threads/import');
+  const routes = [route('GET', '/v1/threads', 'read'), route('GET', '/v1/tongs', UNREAD),
+    route('POST', '/v1/threads/import', UNWRITTEN), route('POST', '/v1/tongs/{}', 'unlisted')];
+  assert.equal(leftOf({ routes }), 'GET /v1/tongs; POST /v1/threads/import');
   assert.equal(leftOf({ routes: [routes[0]] }), '');
   assert.equal(leftOf(undefined), '');
 });

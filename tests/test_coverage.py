@@ -35,7 +35,7 @@ def _document(**paths) -> dict:
         "/v1/human/requests": {"get": {"summary": "List Human Requests"},
                                "post": {"summary": "Create Human Request"}},
         "/v1/instructions": {"post": {"summary": "Record Instruction"}},
-        "/v1/tools": {"get": {"summary": "List Tools"}},
+        "/v1/tongs": {"get": {"summary": "List Tongs"}},
     }
     return {"openapi": "3.1.0", "info": {"title": "A Harness", "version": "9"}, "paths": listed}
 
@@ -105,7 +105,7 @@ def test_each_route_the_harness_lists_is_sorted_by_whether_this_window_uses_it(h
         "GET /v1/threads": "read",
         "POST /v1/threads/import": "unwritten",
         "GET /v1/threads/{source}/{identifier}": "read",
-        "GET /v1/tools": "unread",
+        "GET /v1/tongs": "unread",
     }
     assert results["counts"] == {"read": 4, "written": 1, "unread": 1, "unwritten": 2,
                                  "served": 8, "unserved": len(results["unserved"])}
@@ -123,16 +123,16 @@ def test_a_route_this_window_uses_names_each_window_route_and_panel_that_uses_it
         {"method": "GET", "route": "/harness/data", "panel": "harness-panel", "label": "Harness"},
         {"method": "GET", "route": "/harness/interactions", "panel": "interactions-panel",
          "label": "Interactions"}]
-    assert by_name["GET /v1/tools"]["uses"] == []
-    assert by_name["GET /v1/tools"]["summary"] == "List Tools"
-    assert by_name["GET /v1/tools"]["group"] == "tools"
+    assert by_name["GET /v1/tongs"]["uses"] == []
+    assert by_name["GET /v1/tongs"]["summary"] == "List Tongs"
+    assert by_name["GET /v1/tongs"]["group"] == "tongs"
     assert by_name["GET /health"]["group"] == coverage_service.SERVER
 
 
 def test_a_route_this_window_uses_and_the_harness_does_not_list_is_named(harness):
     """Mutations: leave the unserved routes out -- a window ahead of its
     harness reads as whole; list a route once for each of its uses."""
-    harness(document=_document(**{"/v1/tools": {"get": {}}}))
+    harness(document=_document(**{"/v1/tongs": {"get": {}}}))
     results = _get("/harness/coverage")
     unserved = {f"{route['method']} {route['path']}": route for route in results["unserved"]}
     assert len(unserved) == len(results["unserved"])
@@ -178,14 +178,14 @@ def test_a_route_this_window_does_not_use_is_a_row_that_stops_at_the_route(harne
     use; leave the circle off its name."""
     harness()
     nodes, edges, _ = _graph()
-    for hole, kind in (("route:GET /v1/tools", "unread"), ("route:POST /v1/threads/import", "unwritten")):
+    for hole, kind in (("route:GET /v1/tongs", "unread"), ("route:POST /v1/threads/import", "unwritten")):
         assert nodes[hole]["metadata"]["kind"] == kind
         assert nodes[hole]["label"].startswith(coverage_service.HOLE)
         assert nodes[hole]["metadata"]["type"] == "Unknown"
         assert not [edge for edge in edges if edge["source"] == hole]
         into = [edge for edge in edges if edge["target"] == hole]
         assert [edge["metadata"]["style"] for edge in into] == ["dashed"]
-    assert "does not read it" in nodes["route:GET /v1/tools"]["metadata"]["hover"]
+    assert "does not read it" in nodes["route:GET /v1/tongs"]["metadata"]["hover"]
     assert "does not write it" in nodes["route:POST /v1/threads/import"]["metadata"]["hover"]
 
 
@@ -217,7 +217,7 @@ def test_the_rows_read_left_to_right_and_a_row_that_stops_has_nothing_to_its_rig
     x = {name: node["metadata"]["x"] for name, node in nodes.items()}
     assert (x["group:threads"] < x["route:GET /v1/threads"] < x["window:GET /harness/threads"]
             < x["panel:threads-panel"])
-    assert x["route:GET /v1/tools"] == x["route:GET /v1/threads"]
+    assert x["route:GET /v1/tongs"] == x["route:GET /v1/threads"]
 
 
 def test_a_route_is_named_without_its_version_and_cut_to_a_length():
@@ -233,7 +233,7 @@ def test_a_route_is_named_without_its_version_and_cut_to_a_length():
 def test_an_unserved_route_is_drawn_with_its_window_route_and_panel(harness):
     """Mutation: draw only what the harness lists -- a route this window
     asks for and will not get is not on the canvas."""
-    harness(document=_document(**{"/v1/tools": {"get": {}}}))
+    harness(document=_document(**{"/v1/tongs": {"get": {}}}))
     nodes, edges, _ = _graph()
     assert nodes["route:GET /v1/threads"]["metadata"]["kind"] == "unserved"
     found = {(edge["source"], edge["target"]) for edge in edges}
@@ -301,8 +301,8 @@ def test_the_scan_of_the_sources_finds_a_path_that_is_not_declared():
     """The scan above, seen to find what it is for.
 
     Mutation: match only a quoted path -- a path built into a longer string is missed."""
-    assert _named({"a.py": 'fetch(f"/v1/tools/{name}?x=1")', "b.py": "LIST = '/v1/threads/'"}) == {
-        "/v1/tools", "/v1/threads"}
+    assert _named({"a.py": 'fetch(f"/v1/tongs/{name}?x=1")', "b.py": "LIST = '/v1/threads/'"}) == {
+        "/v1/tongs", "/v1/threads"}
 
 
 def test_every_window_route_the_declaration_names_is_served_by_this_application():

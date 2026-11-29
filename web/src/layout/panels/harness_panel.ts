@@ -12,6 +12,11 @@
  * says an instruction is taken, and otherwise the panel says where one is
  * given. No element here answers a question or acts on an instruction.
  *
+ * Under *Tool runs* are the tools the harness offers, as `/harness/tools`
+ * returned them: each with what it says it does and what it takes. They are
+ * read when the panel opens and on *read the tools again*. No element here
+ * runs a tool.
+ *
  * The run states it lists are drawn on the canvas by `RunStateExtension`. A
  * state whose project no drawn box names is listed here with that said, so a
  * reader sees every state the harness gave whether or not a box shows it.
@@ -30,6 +35,10 @@ import type { InstructOutcome, InstructStanding } from '../../features/estate/in
 import { ProblemView } from '../../features/estate/problem_view';
 import { heldBack, joinStates, unplacedShown, whenShown } from '../../features/estate/run_state';
 import type { HarnessListing, RunState } from '../../features/estate/run_state';
+import { isProblem } from '../../features/estate/seam_client';
+import type { SeamProblem } from '../../features/estate/seam_client';
+import { TAKES_NOTHING, takesShown, toolsMoreShown, toolsShown } from '../../features/estate/tools';
+import type { ToolRow, ToolsDocument } from '../../features/estate/tools';
 import '../../features/estate/estate.css';
 import './harness_panel.css';
 
@@ -60,6 +69,17 @@ function listed(
   ]);
 }
 
+function toolRow(tool: ToolRow): m.Children {
+  return m('div.estate__row.harness__tool', { 'data-tool': tool.name }, [
+    m('span.estate__dot'),
+    m('span.estate__name', tool.name),
+    m('p.estate__detail.harness__tool-says', [tool.says, tool.cut ? m('span.harness__cut', ' (cut short)') : null]),
+    tool.takes.length === 0
+      ? m('p.estate__role.harness__takes-nothing', TAKES_NOTHING)
+      : tool.takes.map((takes) => m('p.estate__role.harness__takes', { 'data-takes': takes.name }, takesShown(takes))),
+  ]);
+}
+
 export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let timer: ReturnType<typeof setInterval> | null = null;
   let root: Element | null = null;
@@ -72,6 +92,47 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let sending = false;
   /** What the last press came to. Kept until the next press. */
   let outcome: InstructOutcome | null = null;
+  let tools: ToolsDocument | null = null;
+  let toolsProblem: SeamProblem | null = null;
+
+  const readTools = () => {
+    void EstateService.tools(ctx.appState.api.harness).then((found) => {
+      if (isProblem(found)) {
+        toolsProblem = found.problem;
+        tools = null;
+      } else {
+        toolsProblem = null;
+        tools = found.document as unknown as ToolsDocument;
+      }
+      m.redraw();
+    });
+  };
+
+  const toolsSection = (): m.Children =>
+    tools || toolsProblem
+      ? m('div.estate-view__section', { 'data-harness-list': 'tools' }, [
+          m('h4.estate-view__heading', 'Tools the harness offers'),
+          toolsProblem
+            ? m(ProblemView, {
+                problem: toolsProblem, prefix: 'harness-tools',
+                note: 'No tool is listed. An empty list would read as a harness that offers none.',
+                onRetry: readTools,
+              })
+            : null,
+          tools
+            ? [
+                m('p.estate-view__hint.harness__tools', toolsShown(tools.count)),
+                m('div.estate__rows', tools.tools.map(toolRow)),
+                toolsMoreShown(tools.more) ? m('p.estate-view__hint.harness__tools-more', toolsMoreShown(tools.more)) : null,
+                m('p.estate-view__hint.harness__tools-what', [
+                  'A tool listed is one the harness would take a call for, whether or not what it reaches is answering. Nothing in this panel runs one. ',
+                  m('button.harness__tools-again', { type: 'button', onclick: readTools }, 'read the tools again'),
+                ]),
+                m('p.estate__where', m('a.harness__tools-where', { href: tools.where, target: '_blank', rel: 'noopener' }, tools.where)),
+              ]
+            : null,
+        ])
+      : null;
 
   const send = (event: Event) => {
     event.preventDefault();
@@ -156,6 +217,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
   return {
     oninit: () => {
       ask();
+      readTools();
       void EstateService.instructStanding(ctx.appState.api.harness).then((found) => {
         standing = found;
         m.redraw();
@@ -262,6 +324,8 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
                 ]), 'the harness recorded no tool runs'),
             ]
           : null,
+
+        toolsSection(),
       ]);
     },
   };

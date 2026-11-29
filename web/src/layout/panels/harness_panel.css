@@ -54,3 +54,8 @@
 .harness__instruct-project { flex: 1; min-width: 0; }
 .harness__instruct-outcome[data-kind="recorded"] { color: var(--c-accent); }
 .harness__instruct-outcome:not([data-kind="recorded"]) { color: var(--c-warning); }
+
+.harness__tool-says { overflow-wrap: anywhere; }
+.harness__cut { color: var(--c-font-muted); }
+.harness__takes { overflow-wrap: anywhere; }
+.harness__tools-again { width: auto; }

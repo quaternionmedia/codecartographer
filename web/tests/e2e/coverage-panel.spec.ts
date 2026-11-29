@@ -89,7 +89,7 @@ test('the routes are counted and listed by whether this window uses them', async
     'the harness lists 8 routes; this window reads 4 and writes 1 of them, 5 in all');
   await expect(panel.locator('.coverage__holes')).toHaveText('not used by this window: 1 it could read and 2 it could write');
   await expect(rows(page, 'unread')).toHaveCount(1);
-  await expect(rows(page, 'unread')).toHaveAttribute('data-route', 'GET /v1/tools');
+  await expect(rows(page, 'unread')).toHaveAttribute('data-route', 'GET /v1/tongs');
   await expect(rows(page, 'unwritten')).toHaveCount(2);
   await expect(rows(page, 'unwritten').first()).toHaveAttribute('data-route', 'POST /v1/human/requests');
   await expect(rows(page, 'used')).toHaveCount(5);
@@ -117,13 +117,13 @@ test('the routes are drawn, and a route this window does not use is a row that s
   const asked = page.waitForRequest(/\/harness\/coverage\/gjgf/);
   await page.locator('.coverage__draw').click();
   expect(new URL((await asked).url()).searchParams.get('layout')).toBe('Reading_Order');
-  await expect(node(page, 'route:GET /v1/tools')).toBeVisible({ timeout: SETTLED });
-  await expect(edge(page, 'group:tools', 'route:GET /v1/tools')).toHaveCount(1);
-  await expect(leaving(page, 'route:GET /v1/tools')).toHaveCount(0);
+  await expect(node(page, 'route:GET /v1/tongs')).toBeVisible({ timeout: SETTLED });
+  await expect(edge(page, 'group:tongs', 'route:GET /v1/tongs')).toHaveCount(1);
+  await expect(leaving(page, 'route:GET /v1/tongs')).toHaveCount(0);
   await expect(leaving(page, 'route:POST /v1/threads/import')).toHaveCount(0);
   await expect(edge(page, 'route:GET /v1/threads', 'window:GET /harness/threads')).toHaveCount(1);
   await expect(edge(page, 'window:GET /harness/threads', 'panel:threads-panel')).toHaveCount(1);
-  await expect(node(page, 'route:GET /v1/tools')).toContainText('this window does not read it');
+  await expect(node(page, 'route:GET /v1/tongs')).toContainText('this window does not read it');
 });
 
 test('the graph on the canvas says what cannot be read from it', async ({ page }) => {
@@ -131,7 +131,7 @@ test('the graph on the canvas says what cannot be read from it', async ({ page }
   await stand(page);
   await openCoverage(page);
   await page.locator('.coverage__draw').click();
-  await expect(node(page, 'route:GET /v1/tools')).toBeVisible({ timeout: SETTLED });
+  await expect(node(page, 'route:GET /v1/tongs')).toBeVisible({ timeout: SETTLED });
   await page.locator('.lm_tab', { hasText: 'Coverage' }).click();
   await expect(page.locator('.gl-panel--coverage')).toContainText('not how much of its answer a panel shows');
 });
@@ -166,7 +166,7 @@ test('a drawing that failed is its sentence in the panel, and the list stays', a
   const panel = page.locator('.gl-panel--coverage');
   await expect(panel).toContainText('nothing is answering at http://127.0.0.1:3999');
   await expect(rows(page, 'used')).toHaveCount(5);
-  await expect(node(page, 'route:GET /v1/tools')).toHaveCount(0);
+  await expect(node(page, 'route:GET /v1/tongs')).toHaveCount(0);
 });
 
 test('read again asks the harness again and shows what it now lists', async ({ page }) => {
@@ -174,7 +174,7 @@ test('read again asks the harness again and shows what it now lists', async ({ p
   let later = false;
   const now = () => {
     const answer = JSON.parse(readFileSync(LIST, 'utf8'));
-    const tools = answer.results.routes.find((found: { path: string }) => found.path === '/v1/tools');
+    const tools = answer.results.routes.find((found: { path: string }) => found.path === '/v1/tongs');
     tools.kind = 'read';
     tools.uses = [{ method: 'GET', route: '/harness/tools', panel: 'harness-panel', label: 'Harness' }];
     answer.results.counts.unread = 0;
@@ -204,11 +204,11 @@ test('each other surface says what it calls of the harness and what this window 
   await expect(surface(page, 'terminal').locator('.estate__name')).toHaveText('terminal · dossier');
   await expect(surface(page, 'terminal').locator('.coverage__calls')).toHaveText(
     'calls 5 of the harness\'s routes; this window uses 2 of them; 2 it does not; 1 this harness does not list');
-  await expect(surface(page, 'terminal').locator('.coverage__left')).toHaveText('POST /v1/threads/import; GET /v1/tools');
+  await expect(surface(page, 'terminal').locator('.coverage__left')).toHaveText('POST /v1/threads/import; GET /v1/tongs');
   await expect(surface(page, 'editor').locator('.coverage__calls')).toHaveText('calls none of the harness\'s routes');
   await expect(surface(page, 'editor').locator('.coverage__left')).toHaveCount(0);
   await expect(rows(page, 'left')).toHaveCount(2);
-  const tools = page.locator('[data-coverage="left"] [data-route="GET /v1/tools"]');
+  const tools = page.locator('[data-coverage="left"] [data-route="GET /v1/tongs"]');
   await expect(tools.locator('.coverage__called')).toHaveText('called by terminal, prose');
 });
 
@@ -222,8 +222,8 @@ test('the surfaces are drawn, and a route this window does not use is a row that
   await page.locator('.coverage__draw-surfaces').click();
   expect(new URL((await asked).url()).searchParams.get('layout')).toBe('Reading_Order');
   await expect(node(page, 'surface:terminal')).toBeVisible({ timeout: SETTLED });
-  await expect(edge(page, 'surface:terminal', 'route:terminal:GET /v1/tools')).toHaveCount(1);
-  await expect(leaving(page, 'route:terminal:GET /v1/tools')).toHaveCount(0);
+  await expect(edge(page, 'surface:terminal', 'route:terminal:GET /v1/tongs')).toHaveCount(1);
+  await expect(leaving(page, 'route:terminal:GET /v1/tongs')).toHaveCount(0);
   await expect(edge(page, 'route:prose:GET /v1/threads', 'window:GET /harness/threads')).toHaveCount(1);
   await expect(edge(page, 'window:GET /harness/threads', 'panel:threads-panel')).toHaveCount(1);
   await expect(node(page, 'surface:editor')).toContainText('calls none of the harness');

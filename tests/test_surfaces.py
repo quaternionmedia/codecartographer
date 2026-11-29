@@ -32,7 +32,7 @@ DOCUMENT = {"openapi": "3.1.0", "info": {"title": "A Harness", "version": "9"}, 
     "/v1/threads/{source}/{identifier}": {"get": {"summary": "Get Thread"}},
     "/v1/threads/import": {"post": {"summary": "Import Export"}},
     "/v1/human/requests": {"get": {"summary": "List Human Requests"}},
-    "/v1/tools": {"get": {"summary": "List Tools"}},
+    "/v1/tongs": {"get": {"summary": "List Tongs"}},
 }}
 
 THREE = (
@@ -40,12 +40,12 @@ THREE = (
         ("GET", "/v1/threads"),
         ("GET", "/v1/threads/{}/{}"),
         ("POST", "/v1/threads/import"),
-        ("GET", "/v1/tools"),
+        ("GET", "/v1/tongs"),
         ("POST", "/v1/threads"),
     )),
     Surface("prose", "looksatwords", "reads conversations", "def5678", (
         ("GET", "/v1/threads"),
-        ("GET", "/v1/tools"),
+        ("GET", "/v1/tongs"),
     )),
     Surface("editor", "alfred", "a video editor", "0123abc"),
 )
@@ -105,13 +105,13 @@ def test_each_route_a_surface_calls_is_sorted_by_whether_this_window_uses_it(est
         ("GET", "/v1/threads", "read"),
         ("GET", "/v1/threads/{source}/{identifier}", "read"),
         ("POST", "/v1/threads/import", "unwritten"),
-        ("GET", "/v1/tools", "unread"),
+        ("GET", "/v1/tongs", "unread"),
         ("POST", "/v1/threads", "unlisted"),
     ]
     assert terminal["counts"] == {"calls": 5, "shown": 2, "left": 2, "unlisted": 1}
     assert terminal["routes"][0]["uses"] == [
         {"method": "GET", "route": "/harness/threads", "panel": "threads-panel", "label": "Threads"}]
-    assert terminal["routes"][3]["summary"] == "List Tools"
+    assert terminal["routes"][3]["summary"] == "List Tongs"
     assert (terminal["repository"], terminal["read_at"]) == ("dossier", "abc1234")
     assert results["where"] == BASE + coverage_service.DOCUMENT
 
@@ -135,9 +135,9 @@ def test_a_route_this_window_does_not_use_is_listed_once_with_each_surface_that_
     results = _get("/harness/surfaces")
     assert [(route["method"], route["path"], route["surfaces"]) for route in results["left"]] == [
         ("POST", "/v1/threads/import", ["terminal"]),
-        ("GET", "/v1/tools", ["terminal", "prose"]),
+        ("GET", "/v1/tongs", ["terminal", "prose"]),
     ]
-    assert results["left"][1]["kind"] == "unread" and results["left"][1]["summary"] == "List Tools"
+    assert results["left"][1]["kind"] == "unread" and results["left"][1]["summary"] == "List Tongs"
 
 
 def test_the_caveat_counts_what_is_left_and_says_nothing_of_none(estate):
@@ -171,7 +171,7 @@ def test_a_route_a_surface_calls_and_this_window_does_not_is_a_row_that_stops(es
     draw the edge to it solid; leave the circle off its name."""
     estate()
     nodes, edges, _ = _graph()
-    for hole, kind in (("route:terminal:GET /v1/tools", "unread"),
+    for hole, kind in (("route:terminal:GET /v1/tongs", "unread"),
                        ("route:terminal:POST /v1/threads/import", "unwritten")):
         assert nodes[hole]["metadata"]["kind"] == kind
         assert nodes[hole]["label"].startswith(coverage_service.HOLE)
@@ -179,7 +179,7 @@ def test_a_route_a_surface_calls_and_this_window_does_not_is_a_row_that_stops(es
         assert not [edge for edge in edges if edge["source"] == hole]
         into = [edge for edge in edges if edge["target"] == hole]
         assert [edge["metadata"]["style"] for edge in into] == ["dashed"]
-    assert "does not read it" in nodes["route:terminal:GET /v1/tools"]["metadata"]["hover"]
+    assert "does not read it" in nodes["route:terminal:GET /v1/tongs"]["metadata"]["hover"]
 
 
 def test_a_route_this_window_uses_too_runs_on_to_the_window_route_and_the_panel(estate):
@@ -235,7 +235,7 @@ def test_the_rows_read_left_to_right_and_a_surface_apart_stands_under_them(estat
     at = {name: (node["metadata"]["x"], node["metadata"]["y"]) for name, node in nodes.items()}
     assert (at["surface:terminal"][0] < at["route:terminal:GET /v1/threads"][0]
             < at["window:GET /harness/threads"][0] < at["panel:threads-panel"][0])
-    assert at["route:terminal:GET /v1/tools"][0] == at["route:terminal:GET /v1/threads"][0]
+    assert at["route:terminal:GET /v1/tongs"][0] == at["route:terminal:GET /v1/threads"][0]
     assert at["surface:editor"][0] == at["surface:terminal"][0]
     assert at["surface:editor"][1] > max(y for name, (_, y) in at.items() if name.startswith("route:"))
 

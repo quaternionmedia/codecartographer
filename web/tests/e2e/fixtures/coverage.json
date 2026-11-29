@@ -105,9 +105,9 @@
    },
    {
     "method": "GET",
-    "path": "/v1/tools",
-    "summary": "List Tools",
-    "group": "tools",
+    "path": "/v1/tongs",
+    "summary": "List Tongs",
+    "group": "tongs",
     "kind": "unread",
     "uses": []
    }
@@ -167,6 +167,21 @@
       "route": "/harness/interactions",
       "panel": "interactions-panel",
       "label": "Interactions"
+     }
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/tools",
+    "summary": "",
+    "group": "tools",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/tools",
+      "panel": "harness-panel",
+      "label": "Harness"
      }
     ]
    },
@@ -319,6 +334,21 @@
       "label": "Compose"
      }
     ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/threads/{}/{}/deltas",
+    "summary": "",
+    "group": "threads",
+    "kind": "unserved",
+    "uses": [
+     {
+      "method": "GET",
+      "route": "/harness/thread/deltas",
+      "panel": "threads-panel",
+      "label": "Threads"
+     }
+    ]
    }
   ],
   "counts": {
@@ -327,8 +357,8 @@
    "unread": 1,
    "unwritten": 2,
    "served": 8,
-   "unserved": 13
+   "unserved": 15
   },
-  "caveat": "Read left to right: a group of the harness's routes, a route, this window's route that reads or writes it, the panel that shows it. A row that stops at a route, its name opening with a circle, is a route this window neither reads nor writes. The routes are the harness's own document of them; what this window uses is a table in its backend, which says that a route is used and not how much of its answer a panel shows. Not used by this window: 1 route(s) it could read and 2 it could write. Used by this window and not listed by this harness: 13."
+  "caveat": "Read left to right: a group of the harness's routes, a route, this window's route that reads or writes it, the panel that shows it. A row that stops at a route, its name opening with a circle, is a route this window neither reads nor writes. The routes are the harness's own document of them; what this window uses is a table in its backend, which says that a route is used and not how much of its answer a panel shows. Not used by this window: 1 route(s) it could read and 2 it could write. Used by this window and not listed by this harness: 15."
  }
 }

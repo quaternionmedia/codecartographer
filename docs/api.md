@@ -1072,6 +1072,17 @@ project an instruction or a pending question names, with `state` (`idle`,
 says what a state is read from. The route reads the harness and posts
 nothing to it.
 
+### GET `/harness/tools`
+
+The tools the harness offers, in the harness's order. `tools` carries each
+tool's `name`, what it `says` it does as one line, cut to a length with
+`cut` true when it was, and `takes`: each property of its input schema with
+its `name`, its `type` as the schema states it or an empty word, whether the
+schema makes it `required`, and what the schema `says` of it. The list is
+cut to the rows a panel shows, with `count` and `more`. A harness that
+offers no tool is an empty list; an answer that carries no list is
+`unreadable`. The route runs no tool and posts nothing to the harness.
+
 ### GET `/harness/instructions`
 
 Whether this window relays an instruction for the request asking.
