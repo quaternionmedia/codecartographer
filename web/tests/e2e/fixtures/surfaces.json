@@ -1,0 +1,150 @@
+{
+ "status": 200,
+ "message": "Success",
+ "results": {
+  "where": "http://harness/openapi.json",
+  "title": "A Harness",
+  "version": "9",
+  "surfaces": [
+   {
+    "name": "terminal",
+    "repository": "dossier",
+    "role": "the front end in a terminal",
+    "read_at": "abc1234",
+    "routes": [
+     {
+      "method": "GET",
+      "path": "/v1/threads",
+      "summary": "List Threads",
+      "kind": "read",
+      "uses": [
+       {
+        "method": "GET",
+        "route": "/harness/threads",
+        "panel": "threads-panel",
+        "label": "Threads"
+       }
+      ]
+     },
+     {
+      "method": "GET",
+      "path": "/v1/threads/{source}/{identifier}",
+      "summary": "Get Thread",
+      "kind": "read",
+      "uses": [
+       {
+        "method": "GET",
+        "route": "/harness/thread",
+        "panel": "threads-panel",
+        "label": "Threads"
+       }
+      ]
+     },
+     {
+      "method": "POST",
+      "path": "/v1/threads/import",
+      "summary": "Import Export",
+      "kind": "unwritten",
+      "uses": []
+     },
+     {
+      "method": "GET",
+      "path": "/v1/tools",
+      "summary": "List Tools",
+      "kind": "unread",
+      "uses": []
+     },
+     {
+      "method": "POST",
+      "path": "/v1/threads",
+      "summary": "",
+      "kind": "unlisted",
+      "uses": []
+     }
+    ],
+    "counts": {
+     "calls": 5,
+     "shown": 2,
+     "left": 2,
+     "unlisted": 1
+    }
+   },
+   {
+    "name": "prose",
+    "repository": "looksatwords",
+    "role": "reads conversations",
+    "read_at": "def5678",
+    "routes": [
+     {
+      "method": "GET",
+      "path": "/v1/threads",
+      "summary": "List Threads",
+      "kind": "read",
+      "uses": [
+       {
+        "method": "GET",
+        "route": "/harness/threads",
+        "panel": "threads-panel",
+        "label": "Threads"
+       }
+      ]
+     },
+     {
+      "method": "GET",
+      "path": "/v1/tools",
+      "summary": "List Tools",
+      "kind": "unread",
+      "uses": []
+     }
+    ],
+    "counts": {
+     "calls": 2,
+     "shown": 1,
+     "left": 1,
+     "unlisted": 0
+    }
+   },
+   {
+    "name": "editor",
+    "repository": "alfred",
+    "role": "a video editor",
+    "read_at": "0123abc",
+    "routes": [],
+    "counts": {
+     "calls": 0,
+     "shown": 0,
+     "left": 0,
+     "unlisted": 0
+    }
+   }
+  ],
+  "left": [
+   {
+    "method": "POST",
+    "path": "/v1/threads/import",
+    "summary": "Import Export",
+    "kind": "unwritten",
+    "surfaces": [
+     "terminal"
+    ]
+   },
+   {
+    "method": "GET",
+    "path": "/v1/tools",
+    "summary": "List Tools",
+    "kind": "unread",
+    "surfaces": [
+     "terminal",
+     "prose"
+    ]
+   }
+  ],
+  "counts": {
+   "surfaces": 3,
+   "calling": 2,
+   "left": 2,
+   "unlisted": 1
+  },
+  "caveat": "Read left to right: a surface of the estate, a route of the harness it calls, this window's route that uses the same route, the panel. A row that stops at a route, its name opening with a circle, is a route the surface calls and this window does not. A surface under the rows calls none of the harness's routes. What each surface calls is a table in this backend, read from that repository's sources at the commit the surface's hover names and not held against them. A row that runs on says this window uses the route, not that it shows what the surface shows of the answer. Called by another surface and not used by this window: 2 route(s). Called by a surface and not listed by this harness: 1."
+ }
+}

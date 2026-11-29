@@ -18,6 +18,10 @@
   this window's route and panel that reads or writes it, or neither.
 - `/harness/coverage/gjgf` -- those routes as `GraphData`, a route this
   window does not use drawn as a row that stops at it.
+- `/harness/surfaces` -- each other surface of the estate with the harness's
+  routes it calls, and whether this window uses each.
+- `/harness/surfaces/gjgf` -- those surfaces and routes as `GraphData`, a
+  route a surface calls and this window does not drawn as a row that stops.
 
 - `GET /harness/instructions` -- whether this window relays an instruction
   for the request asking, and where one is given when it does not.
@@ -43,6 +47,7 @@ from pydantic import BaseModel
 
 from codecarto.models.plot_data import PlotOptions
 from codecarto.services import (coverage_service, estate_service, harness_service,
+                                surface_service,
                                 instruct_service, interaction_graph, interaction_service,
                                 thread_service)
 from codecarto.util.utilities import generate_return
@@ -211,4 +216,39 @@ def harness_coverage_gjgf(
     return generate_return(results={
         "graph": graph,
         "metadata": coverage_service.metadata(document, options),
+    })
+
+
+@HarnessRouter.get("/surfaces")
+def harness_surfaces() -> dict[str, Any]:
+    """Each other surface with the harness's routes it calls, sorted.
+
+    A plain `def`, so the read of the harness runs in the threadpool.
+    """
+    return generate_return(results=surface_service.read())
+
+
+@HarnessRouter.get("/surfaces/gjgf")
+def harness_surfaces_gjgf(
+    layout: str = Query(surface_service.LAYOUT),
+    palette_id: str = Query("0"),
+) -> dict[str, Any]:
+    """Each surface's calls of the harness against this window's as `GraphData`.
+
+    A layout nobody registered is `unreadable` with the registered ones
+    named, as on every estate route.
+    """
+    document = surface_service.read()
+    if "surfaces" not in document:
+        return generate_return(results=document)
+    options = PlotOptions(layout=layout, palette_id=palette_id, type="d3")
+    made = surface_service.picture(document)
+    try:
+        graph = surface_service.as_gjgf(document, made, options)
+    except ValueError as error:
+        return generate_return(results=estate_service.unknown_layout(
+            error, f"/harness/surfaces/gjgf?layout={layout}"))
+    return generate_return(results={
+        "graph": graph,
+        "metadata": surface_service.metadata(document, options),
     })

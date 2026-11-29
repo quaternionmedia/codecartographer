@@ -120,6 +120,16 @@ export class EstateService {
     return read(get, `${harnessUrl}/coverage/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
   }
 
+  /** Each other surface of the estate with the harness's routes it calls. */
+  public static surfaces(harnessUrl: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/surfaces`);
+  }
+
+  /** Those surfaces and routes as a graph, laid out by the server. */
+  public static surfacesGraph(harnessUrl: string, layout?: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/surfaces/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
+  }
+
   /** One conversation's counts and newest turns. */
   public static thread(harnessUrl: string, chosen: Chosen): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/thread${threadQuery(chosen)}`);

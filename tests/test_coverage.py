@@ -268,7 +268,7 @@ def test_an_unknown_layout_is_a_sentence_naming_the_registered_ones(harness):
 def _sources() -> dict[str, str]:
     return {str(page.relative_to(ROOT)): page.read_text(encoding="utf-8")
             for page in (ROOT / "codecarto").rglob("*.py")
-            if page.name != "coverage_service.py"}
+            if page.name not in ("coverage_service.py", "surface_service.py")}
 
 
 def _static(path: str) -> str:

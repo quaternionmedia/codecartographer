@@ -1187,6 +1187,40 @@ circle, and the edge to it has `style` `dashed`, as does the edge to an
 `unserved` route. The graph's `metadata` carries `counts` and a `caveat`
 that counts the routes not used.
 
+### GET `/harness/surfaces`
+
+Each other surface of the estate with the routes of the harness it calls,
+from `surface_service.SURFACES`, set beside what `/harness/coverage` reads.
+`surfaces` carries each one's `name`, `repository`, `role` and `read_at`,
+the commit of that repository the table was read from, and `routes`: each
+route it calls with its `method`, `path`, `summary`, `kind` and `uses` as
+above. `kind` is `unlisted` for a route the surface calls and the harness
+answering does not list. Each surface's `counts` holds how many routes it
+`calls`, how many this window uses as `shown`, how many it does not as
+`left`, and how many are `unlisted`. `left` lists once each route some
+surface calls and this window does not use, with the `surfaces` that call
+it. The document's `counts` holds how many `surfaces` there are, how many
+are `calling` the harness, and how many routes are `left` and `unlisted`.
+A harness that is not answering is the problem `/harness/coverage` reports.
+The route reads the harness and sends it nothing, and reads no other
+surface.
+
+### GET `/harness/surfaces/gjgf?layout=&palette_id=`
+
+Those surfaces and routes as `GraphData`, laid out by
+`reading_order_layout` unless `layout` names another. A node is a surface,
+a route of the harness it calls, a route of this window or a panel, with
+`metadata.kind` `surface`, the route's kind as above, `window` or `panel`.
+A route stands once for each surface that calls it. An edge's `kind` is
+`reads` or `writes` from a surface to a route, `read by` or `written by`
+from a route to this window's route, and `shown in` from that to its panel.
+A route of kind `unread` or `unwritten` has no edge leaving it, its `label`
+opens with a circle, and the edge to it has `style` `dashed`, as does the
+edge to an `unlisted` route. A surface that calls no route has
+`metadata.kind` `apart`, a `label` that opens with a circle and no edge.
+The graph's `metadata` carries `counts` and a `caveat` that counts the
+routes left.
+
 ### GET `/harness/gjgf?layout=&palette_id=&detail=`
 
 The same rows as `GraphData`, laid out by `reading_order_layout` unless

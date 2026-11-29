@@ -422,6 +422,27 @@ paths the backend's sources name, the routes this application serves and
 the panels registered here. It says that a route is used, and not how much
 of the route's answer a panel shows.
 
+Under that the panel lists each other surface of the estate: its name and
+repository, how many of the harness's routes it calls, how many of those
+this window uses, and the routes it calls that this window does not. A
+surface that calls none of the harness's routes is listed and says so. A
+last list holds each route some surface calls and this window does not
+use, with the surfaces that call it.
+
+*draw each surface against this window* draws that reading in the Graph
+panel. Left to right: a surface, a route of the harness it calls, this
+window's route that uses the same route, the panel. A route the surface
+calls and this window does not is a row that stops at the route, drawn as
+above. A route stands once for each surface that calls it, so each
+surface's rows are its own, and a surface that calls no route stands alone
+under the rows with a circle before its name.
+
+What each surface calls is a table in this window's backend, read from that
+repository's sources at the commit beside its name. Nothing holds the table
+against those sources. A row that runs on says this window uses the route
+the surface calls, and not that it shows what the surface shows of the
+answer; what a surface shows that is not the harness's is not on the graph.
+
 ### Capabilities
 
 Id `capabilities-panel`. Opens from the `+` menu or the Estate panel's
