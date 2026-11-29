@@ -37,7 +37,7 @@ test('the card keeps no step of its own, and shows the one the shell passes', ()
   /** Mutation: `let _step = 0;` in help_modal.ts and page through it -- this fails. */
   assert.doesNotMatch(card, /^let _step\b/m, 'help_modal.ts keeps a step of its own');
   assert.match(card, /stepNamed\(attrs\.step\)/, 'the card does not show the step it is passed');
-  assert.match(shell, /m\(HelpModalComponent, \{ step: ctx\.step, onStep: \(id\) => ctx\.enterStep\(id\) \}\)/,
+  assert.match(shell, /m\(HelpModalComponent, \{ step: ctx\.step, onStep: \(id\) => ctx\.enterStep\(id\), /,
     'the shell does not pass the card the step the rail shows, or does not enter the step the card asks for');
 });
 

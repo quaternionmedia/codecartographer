@@ -93,6 +93,62 @@ which names the step after it; the last step has no Next.
   the reader is on. Its ← Back, Next and dots enter a step, so the step's
   windows come forward behind it, and the rail moves, as it turns.
 
+## The tour
+
+The window's journeys, a stage at a time, in a box over the page: the one place
+a journey is chosen and stepped. `web/src/layout/journeys.ts` holds the
+journeys, and the box has no words of its own.
+
+A journey is for one group of people, and the box lists the journeys under
+those groups:
+
+| Who | Journey | Stages |
+|---|---|---|
+| **Reading code** | Read a codebase | Open, Browse, Tune, Constructs |
+| **Running the harness** | Watch the harness | Reading, Calls, Conversations, Routes |
+| **Running the harness** | Compose a design | Shapes, Draft |
+| **Keeping the organisation** | Read the estate | Seams, Topology, Capabilities, Overview |
+
+A journey is two groupings. Its windows: each stage brings a few forward, the
+one it is about in front and focused, and owns the ones that say a person is on
+it. Its state: what the window does to stand where the stage is, each thing only
+where it is not so already. What a stage does for its state is a drawing on
+the canvas: the demo, the harness's interactions, its routes against this
+window's, the shapes it declares, the topology, the registry's declarations, or
+dossier's reading.
+
+- **Tour**, in the header, opens the box where it was left and closes it. On a
+  first visit it is closed. In a window 900 pixels wide or narrower the header
+  has no Tour, and *Take a tour* on the walkthrough card (the header's `?`)
+  closes the card and opens the box.
+- **Going to a stage takes the window there**: a stage's number, ‹, ›, or a
+  journey chosen in the drop-down, which starts at its first stage. The
+  drawing the stage needs is drawn unless the tour drew it and it is still
+  the one on the canvas, a maximised stack is restored, and the stage's
+  windows come forward, a closed one opened again. The rail moves to the
+  [step](#the-steps) that owns the window the stage is about. **↻** beside the
+  stage's words takes the window there again.
+- **What the window did** is folded under one line beneath the stage's words.
+  Where a drawing could not be made, the fold is open and says what the
+  stage needs in the sentence the panel shows for it; the stage's windows are
+  forward all the same.
+- **Choosing a window another stage of the journey owns** -- its tab, or the
+  `+` menu -- moves the box to that stage and takes the window nowhere: nothing
+  is drawn. The Graph panel is on every stage and names none.
+- **The box is dragged by its head** and folded to it by a double-click there.
+  Before it is dragged it stands at the page's bottom right. It stands above
+  the dock and under the walkthrough card.
+- **Closed, the journey is left**: the windows stay where they are.
+- **Where it stands, whether it is open or folded and the stage it shows are
+  this browser's** (`localStorage`, key `cc:tour`). A page opened with the box
+  left open shows it on its stage with the stage's windows forward, and draws
+  nothing: the fold says ↻ draws it.
+
+Every stage reads. None sends an instruction, saves a design or starts anything
+at the harness: those are presses in the panel the stage brings forward. A
+stage carries no record of whether it works, the box is not a window of the
+dock, and the address names no stage.
+
 ## Panels
 
 The `+` menu lists the panels under four headings, by whose data each shows,
@@ -827,12 +883,14 @@ the chosen nodes.
   on, and Next, show their numbers alone, their names in their tooltips;
   narrower than the rail, the rail scrolls rather than run under the controls
   at the header's right end.
+- **Tour**: the box of [the tour](#the-tour), opened and closed. Not shown in
+  a window 900 pixels wide or narrower.
 - **GH**: whether the server reaches GitHub with a token. Green when it does,
   *GH?* when it does not, with a tooltip naming the token's source or how to
   give it one.
 - **`?`**: the walkthrough, a page per [step](#the-steps). It opens by itself on
-  a first visit, on step 1; Escape, ×, *Got it!* on the last page, or a click
-  outside it closes it, and that is remembered in the browser (`localStorage`,
+  a first visit, on step 1; Escape, ×, *Got it!* on the last page, *Take a
+  tour*, or a click outside it closes it, and that is remembered in the browser (`localStorage`,
   key `cc:help-dismissed`).
 
 ## What the window does not have

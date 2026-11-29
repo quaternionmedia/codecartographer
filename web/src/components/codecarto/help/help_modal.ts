@@ -63,6 +63,8 @@ interface Attrs {
   step: StepId;
   /** Enter a step: what ← Back, Next → and a dot ask for. */
   onStep: (id: StepId) => void;
+  /** Open the Tour box (`layout/journeys.ts`): the card closes and the box takes its place. */
+  onTour: () => void;
 }
 
 export const HelpModalComponent: m.Component<Attrs> = {
@@ -87,6 +89,11 @@ export const HelpModalComponent: m.Component<Attrs> = {
         m('p.cc-modal__step-count', `Step ${stepNumber(step.id)} of ${STEPS.length} · ${step.label}`),
         m('h2.cc-modal__title', step.title),
         m('p.cc-modal__body', step.body),
+        m('p.cc-modal__tour', m('button.cc-modal__tour-btn', {
+          type: 'button',
+          title: 'Close this card and open the tour: a journey through the windows, a stage at a time',
+          onclick: () => { HelpModal.close(); attrs.onTour(); },
+        }, 'Take a tour')),
 
         // Step dots
         m('div.cc-modal__dots',

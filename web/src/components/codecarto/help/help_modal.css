@@ -192,3 +192,18 @@
   color: var(--c-font, #fff);
   border-color: var(--c-accent, #00ff41);
 }
+
+/* The way from the card to the Tour box (layout/components/tour_box.ts). */
+.cc-modal__tour {
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.cc-modal__tour-btn {
+  border: 0;
+  background: transparent;
+  color: var(--c-secondary, #00ff41);
+  text-decoration: underline;
+  text-transform: none;
+  cursor: pointer;
+}

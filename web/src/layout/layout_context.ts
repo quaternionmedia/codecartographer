@@ -43,6 +43,8 @@ import { readSavedLayout } from './saved_layout';
 import { stackForNewPanel, stackOfTabClicked } from './new_panel_stack';
 import { FIRST_STEP, enterStep, stepOfPanel } from './steps';
 import type { StepDock, StepId } from './steps';
+import { KEPT_KEY, keptFrom, placeKey, placeNamed, stageOfPanel, takeTo } from './journeys';
+import type { Kept, Place, Taken, TourPage } from './journeys';
 import { GraphbaseService, GraphbaseBookmark, GraphbaseSnapshotMeta, GraphbaseHistoryMeta } from '../services/graphbase_service';
 import { RadExtension } from '../features/graph/rad/host/rad_extension';
 import { GraphSurface } from '../features/graph/services/graph_surface';
@@ -515,6 +517,7 @@ export class LayoutContext {
    * canvas, a `?show=` address, View ▸ Compare -- does not.
    */
   private _followWindow(panelId: string): void {
+    this._tourFollow(panelId);
     const step = stepOfPanel(panelId);
     if (!step || step === this.step) return;
     this._setStep(step);
@@ -553,6 +556,125 @@ export class LayoutContext {
   public addablePanels() {
     const open = new Set(this.openPanelIds());
     return PanelRegistry.all().filter((def) => !open.has(def.id));
+  }
+
+  // ── The tour ───────────────────────────────────────────────────────────────
+
+  /**
+   * The Tour box (`journeys.ts`, `components/tour_box.ts`): what this browser
+   * keeps of it, what taking the window to its stage came to, and whether the
+   * window is on its way there. The one copy -- the box reads it on each draw.
+   */
+  public tour: { kept: Kept; taken: Taken | null; busy: boolean } = {
+    kept: this._tourKept(),
+    taken: null,
+    busy: false,
+  };
+  /** What the tour last drew, and the graph that draw left on the canvas. */
+  private _tourDrew: { subject: string; data: unknown } | null = null;
+
+  private _tourKept(): Kept {
+    try {
+      return keptFrom(localStorage.getItem(KEPT_KEY));
+    } catch {
+      return keptFrom(null);
+    }
+  }
+
+  /** Keep `more` of the box in this browser; one that keeps nothing still shows it. */
+  public keepTour(more: Partial<Kept>): void {
+    this.tour.kept = { ...this.tour.kept, ...more };
+    try {
+      localStorage.setItem(KEPT_KEY, JSON.stringify(this.tour.kept));
+    } catch {
+      // This browser keeps nothing.
+    }
+    m.redraw();
+  }
+
+  /** The stage the box shows. */
+  public tourPlace(): Place {
+    return placeNamed(this.tour.kept.place);
+  }
+
+  /**
+   * Open the box where it was left and take the window to its stage. With
+   * `reload`, the page opened with the box left open: nothing is drawn.
+   */
+  public openTour(reload = false): Promise<void> {
+    this.keepTour({ open: true });
+    return this.tourGo(this.tourPlace(), reload);
+  }
+
+  /** Close the box and leave its journey: the windows stay where they are. */
+  public closeTour(): void {
+    this.tour.taken = null;
+    this.keepTour({ open: false });
+  }
+
+  /**
+   * Show `place` in the box and take the window there (`journeys.takeTo`).
+   * Asked while the window is on its way to another, it is left.
+   */
+  public async tourGo(place: Place, reload = false): Promise<void> {
+    if (this.tour.busy) return;
+    this.tour.busy = true;
+    this.tour.taken = null;
+    this.keepTour({ place: placeKey(place) });
+    try {
+      this.tour.taken = await takeTo(place, this._tourPage(), { reload });
+    } catch (err) {
+      this.tour.taken = { did: [], needs: `the window did not get here: ${err instanceof Error ? err.message : String(err)}` };
+    }
+    this.tour.busy = false;
+    // The window the stage is about is one the reader chose, by going there:
+    // the rail follows it as it follows a tab.
+    this._followWindow(place.stage.forward[0]);
+    this._streamingRenderer?.fitWhenResized();
+    m.redraw();
+  }
+
+  /** The window as `journeys.takeTo` reaches it. */
+  private _tourPage(): TourPage {
+    const plot = this.actions.plot;
+    const state = () => this.appState.state;
+    const draws: Record<string, { draw: () => Promise<boolean>; why: () => string | undefined }> = {
+      demo: { draw: () => plot.loadDemo(), why: () => undefined },
+      interactions: { draw: () => plot.drawInteractions(), why: () => state().interactionsProblem?.problem },
+      coverage: { draw: () => plot.drawCoverage(), why: () => state().coverageProblem?.problem },
+      surfaces: { draw: () => plot.drawSurfaces(), why: () => state().coverageProblem?.problem },
+      designer: { draw: () => plot.drawDesigner(), why: () => state().designerProblem?.problem },
+      capabilities: { draw: () => plot.drawCapabilities(), why: () => state().capabilitiesProblem?.problem },
+      overview: { draw: () => plot.drawOverview(), why: () => state().overviewProblem?.problem },
+      topology: { draw: () => plot.loadTopology(), why: () => state().topologyProblem?.problem },
+    };
+    return {
+      dock: this._stepDock(),
+      drawn: (subject) =>
+        this._tourDrew !== null && this._tourDrew.subject === subject
+        && state().graphData !== null && this._tourDrew.data === state().graphData,
+      draw: async (subject) => {
+        const found = draws[subject];
+        if (!found) return `the window draws nothing named ${subject}`;
+        const drew = await this.plotWith(found.draw);
+        if (!drew) return found.why() ?? 'another drawing was asked for first';
+        this._tourDrew = { subject, data: state().graphData };
+        return null;
+      },
+    };
+  }
+
+  /**
+   * A window the reader chose that another stage of the box's journey owns
+   * moves the box to that stage; the window is taken nowhere.
+   */
+  private _tourFollow(panelId: string): void {
+    if (!this.tour.kept.open || this.tour.busy) return;
+    const here = this.tourPlace();
+    const there = stageOfPanel(here.journey, panelId);
+    if (!there || there.at === here.at) return;
+    this.tour.taken = null;
+    this.keepTour({ place: placeKey(there) });
   }
 
   // ── Layout persistence ─────────────────────────────────────────────────────
