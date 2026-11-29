@@ -96,6 +96,7 @@ USES: tuple[Use, ...] = (
     Use("GET", "/v1/instructions", "GET", "/harness/data", "harness-panel"),
     Use("GET", "/v1/instructions", "GET", "/harness/interactions", "interactions-panel"),
     Use("POST", "/v1/instructions", "POST", "/harness/instructions", "harness-panel"),
+    Use("GET", "/v1/tools", "GET", "/harness/tools", "harness-panel"),
     Use("GET", "/v1/topology", "GET", "/topology/available", "topology-panel"),
     Use("GET", "/v1/topology/shape/{}", "GET", "/topology/gjgf", "topology-panel"),
     Use("GET", "/v1/topology/relations/{}", "GET", "/topology/gjgf", "topology-panel"),

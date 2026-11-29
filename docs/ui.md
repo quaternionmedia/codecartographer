@@ -219,6 +219,13 @@ again. Acting on an instruction starts in a terminal. The form is offered
 only to a person at the machine the window runs on; anywhere else the panel
 says where an instruction is given and offers none.
 
+*Tools the harness offers* lists each tool the harness would take a call
+for: its name, what it says it does, and what it takes, which is each
+property of its input schema with its type, whether it is required and the
+schema's words for it. A tool is listed whether or not what it reaches is
+answering. The list is read when the panel opens and on *read the tools
+again*, and nothing in the panel runs a tool.
+
 ### Designer
 
 Id `designer-panel`. Opens from the `+` menu, and from the Estate panel's

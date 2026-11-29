@@ -130,11 +130,11 @@
       "y": 144.0
      }
     },
-    "route:terminal:GET /v1/tools": {
-     "label": "○ GET tools",
+    "route:terminal:GET /v1/tongs": {
+     "label": "○ GET tongs",
      "metadata": {
       "kind": "unread",
-      "hover": "GET /v1/tools · List Tools — this window does not read it",
+      "hover": "GET /v1/tongs · List Tongs — this window does not read it",
       "rank": 0,
       "label_at": "above",
       "column": "instruction",
@@ -143,7 +143,7 @@
       "shape": "circle",
       "color": "gray",
       "size": 20.0,
-      "click": "<p>GET /v1/tools · List Tools — this window does not read it</p>",
+      "click": "<p>GET /v1/tongs · List Tongs — this window does not read it</p>",
       "x": 180.0,
       "y": 180.0
      }
@@ -202,11 +202,11 @@
       "y": 0.0
      }
     },
-    "route:prose:GET /v1/tools": {
-     "label": "○ GET tools",
+    "route:prose:GET /v1/tongs": {
+     "label": "○ GET tongs",
      "metadata": {
       "kind": "unread",
-      "hover": "GET /v1/tools · List Tools — this window does not read it",
+      "hover": "GET /v1/tongs · List Tongs — this window does not read it",
       "rank": 0,
       "label_at": "above",
       "column": "instruction",
@@ -215,7 +215,7 @@
       "shape": "circle",
       "color": "gray",
       "size": 20.0,
-      "click": "<p>GET /v1/tools · List Tools — this window does not read it</p>",
+      "click": "<p>GET /v1/tongs · List Tongs — this window does not read it</p>",
       "x": 180.0,
       "y": 36.0
      }
@@ -278,14 +278,14 @@
     },
     {
      "source": "surface:terminal",
-     "target": "route:terminal:GET /v1/tools",
+     "target": "route:terminal:GET /v1/tongs",
      "label": "reads",
      "metadata": {
       "kind": "reads",
       "color": "#8a8f98",
       "style": "dashed",
-      "hover": "terminal reads GET /v1/tools",
-      "title": "terminal reads GET /v1/tools"
+      "hover": "terminal reads GET /v1/tongs",
+      "title": "terminal reads GET /v1/tongs"
      }
     },
     {
@@ -362,14 +362,14 @@
     },
     {
      "source": "surface:prose",
-     "target": "route:prose:GET /v1/tools",
+     "target": "route:prose:GET /v1/tongs",
      "label": "reads",
      "metadata": {
       "kind": "reads",
       "color": "#8a8f98",
       "style": "dashed",
-      "hover": "prose reads GET /v1/tools",
-      "title": "prose reads GET /v1/tools"
+      "hover": "prose reads GET /v1/tongs",
+      "title": "prose reads GET /v1/tongs"
      }
     },
     {

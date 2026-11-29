@@ -3,7 +3,7 @@
  *
  * The harness is a separate process this suite does not start, so what the
  * window's own API answers for it is stubbed at the route: `/harness/data`
- * with a reading, and `/topology/gjgf` with `fixtures/topology-alpha.json`,
+ * with a reading, `/harness/tools` with a list, and `/topology/gjgf` with `fixtures/topology-alpha.json`,
  * which is what the real serializer returns for an invented payload. The
  * panel, the state actions, the join and the canvas extension all run as
  * shipped.
@@ -203,6 +203,7 @@ test('the panel answers nothing: its controls are the instruction form, and unpr
     if (new URL(request.url()).pathname.includes('/harness')) sent.push(request);
   });
   await page.route('**/harness/data*', (route) => route.fulfill(envelope(reading('active'))));
+  await page.route('**/harness/tools*', (route) => route.fulfill(envelope(TOOLS)));
   await stubInstruct(page, TAKEN, {}, []);
   await page.goto('/');
   await dismissOnboardingModal(page);
@@ -210,11 +211,15 @@ test('the panel answers nothing: its controls are the instruction form, and unpr
 
   const panel = page.locator('.gl-panel--harness');
   await expect(panel.locator('[data-ask="ask-1"]')).toBeVisible({ timeout: SETTLED });
+  await expect(panel.locator('.harness__tool')).toHaveCount(2, { timeout: SETTLED });
   // The form is drawn before anything is counted: a count taken first passes on an empty panel.
   await expect(panel.locator('form.harness__instruct')).toHaveCount(1, { timeout: SETTLED });
   const controls = 'button, input, select, textarea, a[href]';
-  await expect(panel.locator(controls)).toHaveCount(3);
+  // Outside the form: the control that reads the tools again, and the address they were read from.
+  await expect(panel.locator(controls)).toHaveCount(5);
   await expect(panel.locator('form.harness__instruct').locator(controls)).toHaveCount(3);
+  await expect(panel.locator('[data-harness-list="tools"]').locator(controls)).toHaveCount(2);
+  await expect(panel.locator('.harness__tool').locator(controls)).toHaveCount(0);
   await expect(panel.locator('[data-harness-list="queue"]').locator(controls)).toHaveCount(0);
   await expect(panel.locator('.harness__answer-where')).toContainText('qmcp human respond');
 
@@ -304,4 +309,73 @@ test('where an instruction is not taken, the panel says where one is given and o
   await expect(panel.locator('.harness__instruct-away')).toContainText('qmcp instruct');
   await expect(panel.locator('.harness__instruct')).toHaveCount(0);
   expect(posted.length).toBe(0);
+});
+
+const TOOLS = {
+  where: 'http://harness/v1/tools',
+  tools: [
+    { name: 'weigh', says: 'Weigh a parcel.', cut: false, takes: [
+      { name: 'parcel', type: 'string', required: true, says: 'Which parcel, by its label' },
+      { name: 'unit', type: 'string or null', required: false, says: '' }] },
+    { name: 'count', says: 'Count what is on the shelf, and the rest is cut…', cut: true, takes: [] },
+  ],
+  count: 2, more: 0,
+};
+
+async function openHarness(page: Page, tools: () => unknown): Promise<void> {
+  await page.route('**/harness/data*', (route) => route.fulfill(envelope(reading('active'))));
+  await page.route('**/harness/tools*', (route) => route.fulfill(envelope(tools())));
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+}
+
+test('the tools the harness offers are listed, each with what it says and what it takes', async ({ page }) => {
+  // Mutations: leave what a tool takes out of its row; say nothing of a tool
+  // that takes nothing; show a description cut short as whole.
+  await openHarness(page, () => TOOLS);
+  const section = page.locator('.gl-panel--harness [data-harness-list="tools"]');
+  await expect(section.locator('.harness__tools')).toHaveText('the harness offers 2 tools', { timeout: SETTLED });
+  await expect(section.locator('.harness__tool')).toHaveCount(2);
+  const weigh = section.locator('[data-tool="weigh"]');
+  await expect(weigh.locator('.harness__tool-says')).toHaveText('Weigh a parcel.');
+  await expect(weigh.locator('.harness__takes')).toHaveCount(2);
+  await expect(weigh.locator('[data-takes="parcel"]')).toHaveText('parcel · string · required — Which parcel, by its label');
+  await expect(weigh.locator('[data-takes="unit"]')).toHaveText('unit · string or null · optional');
+  const count = section.locator('[data-tool="count"]');
+  await expect(count.locator('.harness__takes-nothing')).toHaveText('takes nothing');
+  await expect(count.locator('.harness__tool-says')).toContainText('(cut short)');
+  await expect(weigh.locator('.harness__tool-says')).not.toContainText('(cut short)');
+  await expect(section.locator('.harness__tools-where')).toHaveAttribute('href', 'http://harness/v1/tools');
+});
+
+test('the tools are read once and on asking, a list that fails is its sentence, and nothing runs a tool', async ({ page }) => {
+  // Mutations: read the tools on every reading of the harness; show an empty
+  // list for a problem -- a harness that cannot answer offers nothing; leave
+  // the way back out.
+  const sent: Request[] = [];
+  page.on('request', (request) => { if (/\/harness\//.test(request.url())) sent.push(request); });
+  let answer: unknown = { unreachable: true, problem: 'nothing is answering at the harness', remedy: 'start it', where: 'http://harness/v1/tools' };
+  await page.clock.install();
+  await openHarness(page, () => answer);
+  const section = page.locator('.gl-panel--harness [data-harness-list="tools"]');
+  const problem = section.locator('.harness-tools__problem');
+  await expect(problem).toContainText('nothing is answering at the harness', { timeout: SETTLED });
+  await expect(problem).toContainText('No tool is listed.');
+  await expect(section.locator('.harness__tool')).toHaveCount(0);
+  await expect(section.locator('.harness__tools')).toHaveCount(0);
+
+  await page.clock.runFor(11_000);
+  const asked = () => sent.filter((request) => /\/harness\/tools/.test(request.url())).length;
+  expect(asked()).toBe(1);
+
+  answer = TOOLS;
+  await problem.locator('button').click();
+  await expect(section.locator('.harness__tool')).toHaveCount(2, { timeout: SETTLED });
+  await expect(problem).toHaveCount(0);
+  expect(asked()).toBe(2);
+  await section.locator('.harness__tools-again').click();
+  await expect.poll(asked).toBe(3);
+  expect(sent.filter((request) => request.method() !== 'GET')).toEqual([]);
+  await expect(section.locator('button')).toHaveCount(1);
 });

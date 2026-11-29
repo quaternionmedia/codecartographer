@@ -253,7 +253,7 @@
       "size": 45.0,
       "click": "<p>the harness&#x27;s threads routes</p>",
       "x": 927.9999999999999,
-      "y": 36.0
+      "y": 54.0
      }
     },
     "window:GET /harness/threads": {
@@ -289,7 +289,7 @@
       "size": 35.0,
       "click": "<p>the Threads panel</p>",
       "x": 1538.0,
-      "y": 18.0
+      "y": 36.0
      }
     },
     "route:POST /v1/threads/import": {
@@ -307,7 +307,7 @@
       "size": 20.0,
       "click": "<p>POST /v1/threads/import · Import Export — this window does not write it</p>",
       "x": 1108.0,
-      "y": 72.0
+      "y": 108.0
      }
     },
     "route:GET /v1/threads/{}/{}": {
@@ -346,11 +346,11 @@
       "y": 36.0
      }
     },
-    "route:GET /v1/tools": {
-     "label": "○ GET tools",
+    "route:GET /v1/tongs": {
+     "label": "○ GET tongs",
      "metadata": {
       "kind": "unread",
-      "hover": "GET /v1/tools · List Tools — this window does not read it",
+      "hover": "GET /v1/tongs · List Tongs — this window does not read it",
       "rank": 0,
       "label_at": "above",
       "column": "instruction",
@@ -359,16 +359,16 @@
       "shape": "circle",
       "color": "gray",
       "size": 20.0,
-      "click": "<p>GET /v1/tools · List Tools — this window does not read it</p>",
+      "click": "<p>GET /v1/tongs · List Tongs — this window does not read it</p>",
       "x": 1108.0,
-      "y": 108.0
+      "y": 144.0
      }
     },
-    "group:tools": {
-     "label": "tools",
+    "group:tongs": {
+     "label": "tongs",
      "metadata": {
       "kind": "group",
-      "hover": "the harness's tools routes",
+      "hover": "the harness's tongs routes",
       "rank": 0,
       "label_at": "left",
       "column": "who",
@@ -377,9 +377,9 @@
       "shape": "circle",
       "color": "#6db2ff",
       "size": 45.0,
-      "click": "<p>the harness&#x27;s tools routes</p>",
+      "click": "<p>the harness&#x27;s tongs routes</p>",
       "x": 927.9999999999999,
-      "y": 108.0
+      "y": 144.0
      }
     },
     "route:GET /v1/invocations": {
@@ -454,6 +454,60 @@
       "y": 144.0
      }
     },
+    "route:GET /v1/tools": {
+     "label": "GET tools",
+     "metadata": {
+      "kind": "unserved",
+      "hover": "GET /v1/tools — this window uses it and this harness does not list it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Output",
+      "base": "topology.output",
+      "shape": "circle",
+      "color": "#b39ddb",
+      "size": 40.0,
+      "click": "<p>GET /v1/tools — this window uses it and this harness does not list it</p>",
+      "x": 1108.0,
+      "y": 180.0
+     }
+    },
+    "group:tools": {
+     "label": "tools",
+     "metadata": {
+      "kind": "group",
+      "hover": "the harness's tools routes",
+      "rank": 0,
+      "label_at": "left",
+      "column": "who",
+      "type": "Input",
+      "base": "topology.input",
+      "shape": "circle",
+      "color": "#6db2ff",
+      "size": 45.0,
+      "click": "<p>the harness&#x27;s tools routes</p>",
+      "x": 927.9999999999999,
+      "y": 180.0
+     }
+    },
+    "window:GET /harness/tools": {
+     "label": "GET /harness/tools",
+     "metadata": {
+      "kind": "window",
+      "hover": "GET /harness/tools — a route of this window",
+      "rank": 0,
+      "label_at": "above",
+      "column": "question",
+      "type": "Gate",
+      "base": "topology.gate",
+      "shape": "hexagon",
+      "color": "#e0c069",
+      "size": 35.0,
+      "click": "<p>GET /harness/tools — a route of this window</p>",
+      "x": 1398.0,
+      "y": 180.0
+     }
+    },
     "route:GET /v1/topology": {
      "label": "GET topology",
      "metadata": {
@@ -468,8 +522,8 @@
       "color": "#b39ddb",
       "size": 40.0,
       "click": "<p>GET /v1/topology — this window uses it and this harness does not list it</p>",
-      "x": 1108.0,
-      "y": 288.0
+      "x": 2036.0,
+      "y": 72.0
      }
     },
     "group:topology": {
@@ -486,8 +540,8 @@
       "color": "#6db2ff",
       "size": 45.0,
       "click": "<p>the harness&#x27;s topology routes</p>",
-      "x": 927.9999999999999,
-      "y": 288.0
+      "x": 1855.9999999999998,
+      "y": 72.0
      }
     },
     "window:GET /topology/available": {
@@ -504,8 +558,8 @@
       "color": "#e0c069",
       "size": 35.0,
       "click": "<p>GET /topology/available — a route of this window</p>",
-      "x": 1398.0,
-      "y": 288.0
+      "x": 2326.0,
+      "y": 72.0
      }
     },
     "panel:topology-panel": {
@@ -522,8 +576,8 @@
       "color": "#5ac8b0",
       "size": 35.0,
       "click": "<p>the Topology panel</p>",
-      "x": 1538.0,
-      "y": 306.0
+      "x": 2466.0,
+      "y": 90.0
      }
     },
     "route:GET /v1/topology/shape/{}": {
@@ -540,8 +594,8 @@
       "color": "#b39ddb",
       "size": 40.0,
       "click": "<p>GET /v1/topology/shape/{} — this window uses it and this harness does not list it</p>",
-      "x": 1108.0,
-      "y": 324.0
+      "x": 2036.0,
+      "y": 108.0
      }
     },
     "window:GET /topology/gjgf": {
@@ -558,8 +612,8 @@
       "color": "#e0c069",
       "size": 35.0,
       "click": "<p>GET /topology/gjgf — a route of this window</p>",
-      "x": 1398.0,
-      "y": 324.0
+      "x": 2326.0,
+      "y": 108.0
      }
     },
     "route:GET /v1/topology/relations/{}": {
@@ -576,8 +630,8 @@
       "color": "#b39ddb",
       "size": 40.0,
       "click": "<p>GET /v1/topology/relations/{} — this window uses it and this harness does not list it</p>",
-      "x": 1108.0,
-      "y": 360.0
+      "x": 2036.0,
+      "y": 144.0
      }
     },
     "route:GET /v1/topology/encoding": {
@@ -594,8 +648,8 @@
       "color": "#b39ddb",
       "size": 40.0,
       "click": "<p>GET /v1/topology/encoding — this window uses it and this harness does not list it</p>",
-      "x": 1108.0,
-      "y": 252.0
+      "x": 2036.0,
+      "y": 36.0
      }
     },
     "window:GET /estate/seams": {
@@ -612,8 +666,8 @@
       "color": "#e0c069",
       "size": 35.0,
       "click": "<p>GET /estate/seams — a route of this window</p>",
-      "x": 1398.0,
-      "y": 252.0
+      "x": 2326.0,
+      "y": 36.0
      }
     },
     "panel:estate-panel": {
@@ -630,8 +684,8 @@
       "color": "#5ac8b0",
       "size": 35.0,
       "click": "<p>the Estate panel</p>",
-      "x": 1538.0,
-      "y": 252.0
+      "x": 2466.0,
+      "y": 36.0
      }
     },
     "route:GET /v1/orchestration/plane": {
@@ -739,7 +793,7 @@
       "size": 40.0,
       "click": "<p>GET /v1/topologies — this window uses it and this harness does not list it</p>",
       "x": 1108.0,
-      "y": 144.0
+      "y": 216.0
      }
     },
     "group:topologies": {
@@ -757,7 +811,7 @@
       "size": 45.0,
       "click": "<p>the harness&#x27;s topologies routes</p>",
       "x": 927.9999999999999,
-      "y": 162.0
+      "y": 234.0
      }
     },
     "window:GET /designer/designs": {
@@ -775,7 +829,7 @@
       "size": 35.0,
       "click": "<p>GET /designer/designs — a route of this window</p>",
       "x": 1398.0,
-      "y": 144.0
+      "y": 216.0
      }
     },
     "panel:compose-panel": {
@@ -793,7 +847,7 @@
       "size": 35.0,
       "click": "<p>the Compose panel</p>",
       "x": 1538.0,
-      "y": 180.0
+      "y": 234.0
      }
     },
     "route:POST /v1/topologies": {
@@ -811,7 +865,7 @@
       "size": 40.0,
       "click": "<p>POST /v1/topologies — this window uses it and this harness does not list it</p>",
       "x": 1108.0,
-      "y": 180.0
+      "y": 252.0
      }
     },
     "window:POST /designer/designs": {
@@ -829,7 +883,7 @@
       "size": 35.0,
       "click": "<p>POST /designer/designs — a route of this window</p>",
       "x": 1398.0,
-      "y": 180.0
+      "y": 252.0
      }
     },
     "route:GET /v1/topology-components": {
@@ -847,7 +901,7 @@
       "size": 40.0,
       "click": "<p>GET /v1/topology-components — this window uses it and this harness does not list it</p>",
       "x": 2036.0,
-      "y": 0.0
+      "y": 180.0
      }
     },
     "group:topology-components": {
@@ -865,7 +919,7 @@
       "size": 45.0,
       "click": "<p>the harness&#x27;s topology-components routes</p>",
       "x": 1855.9999999999998,
-      "y": 0.0
+      "y": 180.0
      }
     },
     "route:GET /v1/topology/schema/{}": {
@@ -882,8 +936,8 @@
       "color": "#b39ddb",
       "size": 40.0,
       "click": "<p>GET /v1/topology/schema/{} — this window uses it and this harness does not list it</p>",
-      "x": 1108.0,
-      "y": 216.0
+      "x": 2036.0,
+      "y": 0.0
      }
     },
     "window:GET /designer/schema/{kind}": {
@@ -900,8 +954,44 @@
       "color": "#e0c069",
       "size": 35.0,
       "click": "<p>GET /designer/schema/{kind} — a route of this window</p>",
+      "x": 2326.0,
+      "y": 0.0
+     }
+    },
+    "route:GET /v1/threads/{}/{}/deltas": {
+     "label": "GET threads/{…}/{…}/deltas",
+     "metadata": {
+      "kind": "unserved",
+      "hover": "GET /v1/threads/{}/{}/deltas — this window uses it and this harness does not list it",
+      "rank": 0,
+      "label_at": "above",
+      "column": "instruction",
+      "type": "Output",
+      "base": "topology.output",
+      "shape": "circle",
+      "color": "#b39ddb",
+      "size": 40.0,
+      "click": "<p>GET /v1/threads/{}/{}/deltas — this window uses it and this harness does not list it</p>",
+      "x": 1108.0,
+      "y": 72.0
+     }
+    },
+    "window:GET /harness/thread/deltas": {
+     "label": "GET /harness/thread/deltas",
+     "metadata": {
+      "kind": "window",
+      "hover": "GET /harness/thread/deltas — a route of this window",
+      "rank": 0,
+      "label_at": "above",
+      "column": "question",
+      "type": "Gate",
+      "base": "topology.gate",
+      "shape": "hexagon",
+      "color": "#e0c069",
+      "size": 35.0,
+      "click": "<p>GET /harness/thread/deltas — a route of this window</p>",
       "x": 1398.0,
-      "y": 216.0
+      "y": 72.0
      }
     }
    },
@@ -1111,6 +1201,18 @@
      }
     },
     {
+     "source": "group:threads",
+     "target": "route:GET /v1/threads/{}/{}/deltas",
+     "label": "serves",
+     "metadata": {
+      "kind": "serves",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "this harness does not list GET /v1/threads/{}/{}/deltas",
+      "title": "this harness does not list GET /v1/threads/{}/{}/deltas"
+     }
+    },
+    {
      "source": "window:GET /harness/threads",
      "target": "panel:threads-panel",
      "label": "shown in",
@@ -1147,15 +1249,15 @@
      }
     },
     {
-     "source": "group:tools",
-     "target": "route:GET /v1/tools",
+     "source": "group:tongs",
+     "target": "route:GET /v1/tongs",
      "label": "serves",
      "metadata": {
       "kind": "serves",
       "color": "#8a8f98",
       "style": "dashed",
-      "hover": "the harness serves GET /v1/tools",
-      "title": "the harness serves GET /v1/tools"
+      "hover": "the harness serves GET /v1/tongs",
+      "title": "the harness serves GET /v1/tongs"
      }
     },
     {
@@ -1228,6 +1330,42 @@
       "style": "solid",
       "hover": "GET /v1/instructions is read by GET /harness/interactions",
       "title": "GET /v1/instructions is read by GET /harness/interactions"
+     }
+    },
+    {
+     "source": "route:GET /v1/tools",
+     "target": "window:GET /harness/tools",
+     "label": "read by",
+     "metadata": {
+      "kind": "read by",
+      "color": "#5ac8b0",
+      "style": "solid",
+      "hover": "GET /v1/tools is read by GET /harness/tools",
+      "title": "GET /v1/tools is read by GET /harness/tools"
+     }
+    },
+    {
+     "source": "group:tools",
+     "target": "route:GET /v1/tools",
+     "label": "serves",
+     "metadata": {
+      "kind": "serves",
+      "color": "#8a8f98",
+      "style": "dashed",
+      "hover": "this harness does not list GET /v1/tools",
+      "title": "this harness does not list GET /v1/tools"
+     }
+    },
+    {
+     "source": "window:GET /harness/tools",
+     "target": "panel:harness-panel",
+     "label": "shown in",
+     "metadata": {
+      "kind": "shown in",
+      "color": "#b39ddb",
+      "style": "solid",
+      "hover": "GET /harness/tools is shown in the Harness panel",
+      "title": "GET /harness/tools is shown in the Harness panel"
      }
     },
     {
@@ -1553,6 +1691,30 @@
       "hover": "GET /designer/schema/{kind} is shown in the Compose panel",
       "title": "GET /designer/schema/{kind} is shown in the Compose panel"
      }
+    },
+    {
+     "source": "route:GET /v1/threads/{}/{}/deltas",
+     "target": "window:GET /harness/thread/deltas",
+     "label": "read by",
+     "metadata": {
+      "kind": "read by",
+      "color": "#5ac8b0",
+      "style": "solid",
+      "hover": "GET /v1/threads/{}/{}/deltas is read by GET /harness/thread/deltas",
+      "title": "GET /v1/threads/{}/{}/deltas is read by GET /harness/thread/deltas"
+     }
+    },
+    {
+     "source": "window:GET /harness/thread/deltas",
+     "target": "panel:threads-panel",
+     "label": "shown in",
+     "metadata": {
+      "kind": "shown in",
+      "color": "#b39ddb",
+      "style": "solid",
+      "hover": "GET /harness/thread/deltas is shown in the Threads panel",
+      "title": "GET /harness/thread/deltas is shown in the Threads panel"
+     }
     }
    ],
    "directed": true,
@@ -1565,7 +1727,7 @@
   "metadata": {
    "kind": "coverage",
    "source": "http://harness/openapi.json",
-   "layout": "Reading Order",
+   "layout": "Reading_Order",
    "type": "d3",
    "palette_id": "0",
    "names": true,
@@ -1575,9 +1737,9 @@
     "unread": 1,
     "unwritten": 2,
     "served": 8,
-    "unserved": 13
+    "unserved": 15
    },
-   "caveat": "Read left to right: a group of the harness's routes, a route, this window's route that reads or writes it, the panel that shows it. A row that stops at a route, its name opening with a circle, is a route this window neither reads nor writes. The routes are the harness's own document of them; what this window uses is a table in its backend, which says that a route is used and not how much of its answer a panel shows. Not used by this window: 1 route(s) it could read and 2 it could write. Used by this window and not listed by this harness: 13."
+   "caveat": "Read left to right: a group of the harness's routes, a route, this window's route that reads or writes it, the panel that shows it. A row that stops at a route, its name opening with a circle, is a route this window neither reads nor writes. The routes are the harness's own document of them; what this window uses is a table in its backend, which says that a route is used and not how much of its answer a panel shows. Not used by this window: 1 route(s) it could read and 2 it could write. Used by this window and not listed by this harness: 15."
   }
  }
 }
