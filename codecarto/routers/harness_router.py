@@ -156,6 +156,12 @@ def harness_thread(source: str = Query(""), id: str = Query("")) -> dict[str, An
     return generate_return(results=thread_service.summary(document))
 
 
+@HarnessRouter.get("/thread/deltas")
+def harness_thread_deltas(source: str = Query(""), id: str = Query("")) -> dict[str, Any]:
+    """What the harness says one conversation settled, or why it was not read."""
+    return generate_return(results=thread_service.read_settled(source, id))
+
+
 @HarnessRouter.get("/thread/gjgf")
 def harness_thread_gjgf(
     source: str = Query(""),

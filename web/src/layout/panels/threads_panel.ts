@@ -11,6 +11,9 @@
  * the path every other plot takes, and the panel then shows its counts and
  * its newest turns from `/harness/thread`. A conversation the archive lists
  * and the harness does not serve is the harness's sentence in the panel.
+ * Under the conversation is what the harness says it settled, from
+ * `/harness/thread/deltas`: each delta with its phase and how it composes,
+ * read when the conversation is chosen and again when its turns differ.
  *
  * While a conversation is chosen it is read again on an interval. While
  * *follow the conversation* is ticked and the canvas holds its graph, a
@@ -30,10 +33,12 @@ import { isProblem } from '../../features/estate/seam_client';
 import type { SeamProblem } from '../../features/estate/seam_client';
 import { READING_ORDER } from '../../features/estate/interactions';
 import {
-  chosenOf, drawnIs, drawnShown, followDue, followShown, moreShown, readingShown, rolesShown, titleShown,
-  turnsShown,
+  chosenOf, composesShown, deltaNamed, deltaShown, drawnIs, drawnShown, followDue, followShown, moreShown,
+  readingShown, rolesShown, settledMoreShown, settledShown, spentShown, titleShown, turnsShown,
 } from '../../features/estate/threads';
-import type { Chosen, ThreadDocument, ThreadRow, ThreadsDocument, TurnRow } from '../../features/estate/threads';
+import type {
+  Chosen, DeltaRow, SettledDocument, ThreadDocument, ThreadRow, ThreadsDocument, TurnRow,
+} from '../../features/estate/threads';
 import '../../features/estate/estate.css';
 import './threads_panel.css';
 
@@ -51,6 +56,18 @@ function turnRow(turn: TurnRow): m.Children {
   ]);
 }
 
+function deltaRow(delta: DeltaRow): m.Children {
+  return m('div.estate__row.threads__delta', { 'data-delta': text(delta.name) }, [
+    m('span.estate__dot'),
+    m('span.estate__name', deltaNamed(delta)),
+    text(delta.phase) ? m('span.estate__actions', m('span.estate-view__rung', text(delta.phase))) : null,
+    deltaShown(delta) ? m('p.estate__role.threads__kind', deltaShown(delta)) : null,
+    composesShown(delta) ? m('p.estate__role.threads__composes', composesShown(delta)) : null,
+    delta.links.map((link) => m('p.estate__detail.threads__linked', `${link.kind} ${link.target}`)),
+    delta.address ? m('p.estate__where.threads__address', delta.address) : null,
+  ]);
+}
+
 export function createThreadsPanel(ctx: LayoutContext): m.Component {
   let timer: ReturnType<typeof setInterval> | null = null;
   let root: Element | null = null;
@@ -63,6 +80,10 @@ export function createThreadsPanel(ctx: LayoutContext): m.Component {
   let readProblem: SeamProblem | null = null;
   /** When the conversation on screen was read, by this window's clock. */
   let readAt: Date | null = null;
+  let settled: SettledDocument | null = null;
+  let settledProblem: SeamProblem | null = null;
+  /** The mark of the reading the deltas on screen were asked for beside. */
+  let settledFor: string | null = null;
   let follow = true;
   /** Whether the graph on the canvas is in reading order, and not by a chosen algorithm. */
   let inReadingOrder = false;
@@ -109,6 +130,23 @@ export function createThreadsPanel(ctx: LayoutContext): m.Component {
     });
   };
 
+  const readSettled = (mark: string | null) => {
+    const which = chosen;
+    if (!which) return;
+    settledFor = mark;
+    void EstateService.settled(harness(), which).then((found) => {
+      if (which !== chosen) return;
+      if (isProblem(found)) {
+        settledProblem = found.problem;
+        settled = null;
+      } else {
+        settledProblem = null;
+        settled = found.document as unknown as SettledDocument;
+      }
+      m.redraw();
+    });
+  };
+
   const read = () => {
     // A panel closed in the dock is taken out of the page without this
     // component being told, so the interval checks for itself.
@@ -127,6 +165,8 @@ export function createThreadsPanel(ctx: LayoutContext): m.Component {
         readProblem = null;
         reading = found.document as unknown as ThreadDocument;
         readAt = new Date();
+        if (settledFor !== null && settledFor !== reading.mark) readSettled(reading.mark);
+        else if (settledFor === null) settledFor = reading.mark;
         const held = metadata();
         if (followDue(follow, drawnIs(held, which), held?.mark, reading.mark, drawing)) {
           void run(true).then((drew) => {
@@ -152,9 +192,12 @@ export function createThreadsPanel(ctx: LayoutContext): m.Component {
     reading = null;
     readProblem = null;
     followedAt = null;
+    settled = null;
+    settledProblem = null;
     inReadingOrder = true;
     ctx.appState.update({ threadProblem: null });
     read();
+    readSettled(null);
     void run(false).then((drew) => { if (drew) ctx.focusDockPanel('graph'); });
   };
 
@@ -240,6 +283,35 @@ export function createThreadsPanel(ctx: LayoutContext): m.Component {
                   ]
                 : null,
               !reading && !readProblem && !drawProblem ? m('p.estate-view__pending', 'asking the harness…') : null,
+            ])
+          : null,
+
+        chosen && (settled || settledProblem)
+          ? m('div.estate-view__section', { 'data-threads': 'settled' }, [
+              m('h4.estate-view__heading', 'What the harness says it settled'),
+              settledProblem
+                ? m(ProblemView, {
+                    problem: settledProblem, prefix: 'threads-settled',
+                    note: 'No delta is listed. An empty list would read as a conversation that settled nothing.',
+                    onRetry: () => readSettled(settledFor),
+                  })
+                : null,
+              settled
+                ? [
+                    m('p.estate-view__hint.threads__settled', settledShown(settled.count, settled.relations)),
+                    m('div.estate__rows', settled.deltas.map(deltaRow)),
+                    settledMoreShown(settled.more)
+                      ? m('p.estate-view__hint.threads__settled-more', settledMoreShown(settled.more))
+                      : null,
+                    spentShown(settled.spent)
+                      ? m('p.estate-view__hint.threads__spent', spentShown(settled.spent))
+                      : null,
+                    m('p.estate-view__hint.threads__settled-hint',
+                      'These are the harness\'s own payloads, the ones the terminal front end takes in. Nothing here is worked out from the turns.'),
+                    m('p.estate__where', m('a.threads__link.threads__settled-where',
+                      { href: settled.where, target: '_blank', rel: 'noopener' }, settled.where)),
+                  ]
+                : null,
             ])
           : null,
 

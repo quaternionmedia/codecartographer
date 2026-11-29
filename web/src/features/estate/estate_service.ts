@@ -135,6 +135,11 @@ export class EstateService {
     return read(get, `${harnessUrl}/thread${threadQuery(chosen)}`);
   }
 
+  /** What the harness says one conversation settled. */
+  public static settled(harnessUrl: string, chosen: Chosen): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/thread/deltas${threadQuery(chosen)}`);
+  }
+
   /** One conversation's turns as a graph, laid out by the server. */
   public static threadGraph(harnessUrl: string, chosen: Chosen, layout?: string): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/thread/gjgf${threadQuery(chosen, layout)}`);
