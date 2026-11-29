@@ -5,12 +5,22 @@
  * holds for a person and its instructions, as `/harness/data` returned them,
  * and says under each list how many rows were held back.
  *
- * One element writes. Under *Instructions* a person types what should be
- * done and presses once; the window's API relays it to the harness, which
- * records it and runs nothing, and the panel prints the harness's row or its
- * refusal and reads the lists again. The form is offered only where the API
- * says an instruction is taken, and otherwise the panel says where one is
- * given. No element here answers a question or acts on an instruction.
+ * Two things here write, each relayed once by the window's API and each
+ * offered only where that API says it is taken; elsewhere the panel says
+ * where it is done instead.
+ *
+ * Under *Questions for a person* a person types the name answers are given
+ * under and presses an option on a question's row, or types an answer where
+ * the question lists none. The harness takes the first answer a question is
+ * given; the panel prints its row or its refusal and reads the lists again.
+ * One answer is out at a time, no control answers more than one question,
+ * and no name is filled in. The name typed lasts as long as the page: the
+ * panel stores nothing in the browser.
+ *
+ * Under *Instructions* a person types what should be done and presses once;
+ * the harness records it and runs nothing, and the panel prints the
+ * harness's row or its refusal and reads the lists again. No element here
+ * acts on an instruction.
  *
  * Under *Tool runs* are the tools the harness offers, as `/harness/tools`
  * returned them: each with what it says it does and what it takes. They are
@@ -29,6 +39,8 @@
 import m from 'mithril';
 
 import type { LayoutContext } from '../layout_context';
+import { answerable, answeredShown, isHeld, nameNeeded, optionsOf } from '../../features/estate/answer';
+import type { AnswerOutcome } from '../../features/estate/answer';
 import { EstateService } from '../../features/estate/estate_service';
 import { recordedShown, sendable } from '../../features/estate/instruct';
 import type { InstructOutcome, InstructStanding } from '../../features/estate/instruct';
@@ -54,6 +66,7 @@ function listed(
   row: (found: Record<string, unknown>) => m.Children,
   empty: string,
   after: m.Children = null,
+  before: m.Children = null,
 ): m.Children {
   const more = heldBack(listing);
   return m('div.estate-view__section', { 'data-harness-list': name }, [
@@ -63,6 +76,7 @@ function listed(
           [listing.problem, listing.remedy ? ` — ${listing.remedy}` : ''])
       : null,
     !listing.problem && listing.rows.length === 0 ? m('p.estate-view__hint', empty) : null,
+    before,
     m('div.estate__rows', listing.rows.map(row)),
     more ? m('p.estate-view__hint.harness__more', more) : null,
     after,
@@ -80,6 +94,12 @@ function toolRow(tool: ToolRow): m.Children {
   ]);
 }
 
+/**
+ * The name answers are given under, as typed. Held here so the panel closed
+ * and opened again in the dock still has it; a page loaded again has none.
+ */
+let answeredBy = '';
+
 export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let timer: ReturnType<typeof setInterval> | null = null;
   let root: Element | null = null;
@@ -94,6 +114,13 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let outcome: InstructOutcome | null = null;
   let tools: ToolsDocument | null = null;
   let toolsProblem: SeamProblem | null = null;
+  /** Whether an answer is taken here; null until the API has said. */
+  let answerStanding: InstructStanding | null = null;
+  let answering = false;
+  /** What the last answer came to. Kept until the next press. */
+  let given: AnswerOutcome | null = null;
+  /** What is typed so far for each question that lists no options. */
+  const drafts = new Map<string, string>();
 
   const readTools = () => {
     void EstateService.tools(ctx.appState.api.harness).then((found) => {
@@ -190,6 +217,87 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
     ]);
   };
 
+  const give = (id: string, response: string) => {
+    if (!answerable(answeredBy, response, answering)) return;
+    answering = true;
+    given = null;
+    void EstateService.answer(ctx.appState.api.harness, id, response, answeredBy).then((found) => {
+      answering = false;
+      given = found;
+      if (found.kind === 'answered') drafts.delete(id);
+      // A refusal is read against the list too: a question answered at another surface has left it.
+      if (found.kind !== 'api-down') ask();
+      m.redraw();
+    });
+  };
+
+  const answerControls = (found: Record<string, unknown>): m.Children => {
+    if (!answerStanding?.available || !isHeld(found)) return null;
+    const id = text(found.id);
+    const options = optionsOf(found);
+    if (options.length) {
+      return m('p.harness__answers', options.map((option) =>
+        m('button.harness__answer', {
+          type: 'button',
+          'data-answer': option,
+          disabled: !answerable(answeredBy, option, answering),
+          onclick: () => give(id, option),
+        }, option)));
+    }
+    const draft = drafts.get(id) ?? '';
+    return m('form.harness__answers', {
+      onsubmit: (event: Event) => {
+        event.preventDefault();
+        give(id, draft);
+      },
+    }, [
+      m('input.harness__answer-text', {
+        type: 'text',
+        placeholder: 'the answer',
+        'aria-label': `Answer to ${id}`,
+        value: draft,
+        oninput: (event: Event) => { drafts.set(id, (event.target as HTMLInputElement).value); },
+      }),
+      m('button.harness__answer', { type: 'submit', disabled: !answerable(answeredBy, draft, answering) }, 'answer'),
+    ]);
+  };
+
+  const answerHead = (): m.Children => {
+    if (answerStanding === null || !answerStanding.available) return null;
+    return m('div.harness__answer-head', [
+      m('label.harness__answer-by', [
+        'Answers are given as ',
+        m('input.harness__answer-name', {
+          type: 'text',
+          placeholder: 'a name',
+          'aria-label': 'Name answers are given under',
+          value: answeredBy,
+          oninput: (event: Event) => { answeredBy = (event.target as HTMLInputElement).value; },
+        }),
+      ]),
+      nameNeeded(answeredBy) ? m('p.estate-view__hint.harness__answer-needs', nameNeeded(answeredBy)) : null,
+      given
+        ? m('p.estate-view__hint.harness__answer-outcome', { 'data-kind': given.kind },
+            given.kind === 'answered'
+              ? answeredShown(given.response)
+              : [given.problem, given.remedy ? ` — ${given.remedy}` : ''])
+        : null,
+    ]);
+  };
+
+  const answerFoot = (): m.Children => {
+    if (answerStanding === null) return null;
+    if (!answerStanding.available) {
+      return m('p.estate-view__hint.harness__answer-away',
+        [answerStanding.problem, answerStanding.remedy ? ` — ${answerStanding.remedy}` : '']);
+    }
+    return m('p.estate-view__hint.harness__answer-where', [
+      'One press answers one question, and the harness takes the first answer a question is given. One is also answered in a terminal: ',
+      m('code', 'qmcp human respond <id> <option>'),
+      '.',
+    ]);
+  };
+
   const leave = () => {
     if (timer !== null) clearInterval(timer);
     timer = null;
@@ -220,6 +328,10 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
       readTools();
       void EstateService.instructStanding(ctx.appState.api.harness).then((found) => {
         standing = found;
+        m.redraw();
+      });
+      void EstateService.answerStanding(ctx.appState.api.harness).then((found) => {
+        answerStanding = found;
         m.redraw();
       });
     },
@@ -294,12 +406,8 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
                     ? m('p.estate__detail', `options: ${found.options.map(text).join(', ')}`)
                     : null,
                   found.expires_at ? m('p.estate__where', `expires ${whenShown(found.expires_at)}`) : null,
-                ]), 'the harness holds no questions',
-                m('p.estate-view__hint.harness__answer-where', [
-                  'Answered in a terminal: ',
-                  m('code', 'qmcp human respond <id> <option>'),
-                  '. Nothing in this panel answers.',
-                ])),
+                  answerControls(found),
+                ]), 'the harness holds no questions', answerFoot(), answerHead()),
 
               listed('Instructions', 'instructions', reading.instructions, (found) =>
                 m('div.estate__row', { 'data-instruction': text(found.id) }, [

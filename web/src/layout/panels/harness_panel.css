@@ -55,6 +55,43 @@
 .harness__instruct-outcome[data-kind="recorded"] { color: var(--c-accent); }
 .harness__instruct-outcome:not([data-kind="recorded"]) { color: var(--c-warning); }
 
+.harness__answer-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs, 0.25rem);
+  margin-bottom: var(--spacing-sm, 0.5rem);
+}
+.harness__answer-name,
+.harness__answer-text {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--c-border, currentColor);
+  border-radius: 2px;
+  padding: var(--spacing-xs, 0.25rem) var(--spacing-sm, 0.5rem);
+}
+.harness__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 0.5rem);
+  margin: var(--spacing-xs, 0.25rem) 0 0;
+}
+.harness__answer-text { flex: 1; min-width: 0; }
+.harness__answer {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--c-secondary, currentColor);
+  border-radius: 2px;
+  padding: var(--spacing-xs, 0.25rem) var(--spacing-md, 0.75rem);
+  cursor: pointer;
+  text-transform: none;
+}
+.harness__answer:disabled { opacity: 0.4; cursor: default; }
+.harness__answer-outcome[data-kind="answered"] { color: var(--c-accent); }
+.harness__answer-outcome:not([data-kind="answered"]),
+.harness__answer-needs { color: var(--c-warning); }
+
 .harness__tool-says { overflow-wrap: anywhere; }
 .harness__cut { color: var(--c-font-muted); }
 .harness__takes { overflow-wrap: anywhere; }

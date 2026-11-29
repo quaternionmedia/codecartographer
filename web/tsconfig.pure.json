@@ -40,6 +40,7 @@
     "src/features/estate/tools.ts",
     "src/features/estate/coverage.ts",
     "src/features/estate/instruct.ts",
+    "src/features/estate/answer.ts",
     "src/features/estate/designer.ts",
     "src/features/estate/compose.ts",
     "src/features/graph/services/graph_names.ts",

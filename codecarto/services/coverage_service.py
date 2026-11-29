@@ -93,6 +93,7 @@ USES: tuple[Use, ...] = (
     Use("GET", "/v1/human/requests", "GET", "/harness/data", "harness-panel"),
     Use("GET", "/v1/human/requests", "GET", "/harness/interactions", "interactions-panel"),
     Use("GET", "/v1/human/requests/{}", "GET", "/harness/interactions", "interactions-panel"),
+    Use("POST", "/v1/human/responses", "POST", "/harness/answers", "harness-panel"),
     Use("GET", "/v1/instructions", "GET", "/harness/data", "harness-panel"),
     Use("GET", "/v1/instructions", "GET", "/harness/interactions", "interactions-panel"),
     Use("POST", "/v1/instructions", "POST", "/harness/instructions", "harness-panel"),

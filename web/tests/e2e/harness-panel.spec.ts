@@ -3,7 +3,8 @@
  *
  * The harness is a separate process this suite does not start, so what the
  * window's own API answers for it is stubbed at the route: `/harness/data`
- * with a reading, `/harness/tools` with a list, and `/topology/gjgf` with `fixtures/topology-alpha.json`,
+ * with a reading, `/harness/tools` with a list, `/harness/instructions` and
+ * `/harness/answers` with a standing and a reply, and `/topology/gjgf` with `fixtures/topology-alpha.json`,
  * which is what the real serializer returns for an invented payload. The
  * panel, the state actions, the join and the canvas extension all run as
  * shipped.
@@ -195,9 +196,41 @@ async function stubInstruct(
   });
 }
 
-test('the panel answers nothing: its controls are the instruction form, and unpressed it sends only GET', async ({ page }) => {
-  // Mutations: add a `button` to a queue row in `harness_panel.ts` -- the count
-  // of controls outside the form fails; post on load -- the GET-only line fails.
+const ANSWERED_HERE = { available: true, problem: '', remedy: '', where: '/harness/answers' };
+
+/**
+ * Stand in for `/harness/answers`: the standing on GET, `reply` on POST. A
+ * POST is replied to after `afterMs`, so a second press lands while the first
+ * is still out, and `replied` is told when each reply left.
+ */
+async function stubAnswer(
+  page: Page, standing: unknown, reply: unknown, posted: Request[],
+  afterMs = 0, replied: (at: number) => void = () => undefined,
+): Promise<void> {
+  await page.route('**/harness/answers', async (route) => {
+    if (route.request().method() === 'POST') {
+      posted.push(route.request());
+      await new Promise((resolve) => setTimeout(resolve, afterMs));
+      replied(Date.now());
+      return route.fulfill(envelope(reply));
+    }
+    return route.fulfill(envelope(standing));
+  });
+}
+
+const ask = (id: string, more: Record<string, unknown> = {}) => ({
+  id, prompt: `Is ${id} one to act on?`, status: 'pending', request_type: 'approval',
+  options: ['accept', 'reject', 'later'], created_at: '2026-01-01T00:00:00',
+  expires_at: '2026-01-02T00:00:00', project: null, instruction_id: null, spend: null, ...more,
+});
+
+/** A reading whose queue is these questions and nothing else of note. */
+const held = (...asks: unknown[]) => ({ ...reading('active'), queue: listing(asks) });
+
+test('unpressed the panel sends only GET, and its controls are the ones its two writes need', async ({ page }) => {
+  // Mutations: add a control to a tool's row in `harness_panel.ts` -- the count
+  // fails; post on load -- the GET-only line fails; offer an answer with no name
+  // typed -- the disabled line fails.
   const sent: Request[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.includes('/harness')) sent.push(request);
@@ -205,22 +238,30 @@ test('the panel answers nothing: its controls are the instruction form, and unpr
   await page.route('**/harness/data*', (route) => route.fulfill(envelope(reading('active'))));
   await page.route('**/harness/tools*', (route) => route.fulfill(envelope(TOOLS)));
   await stubInstruct(page, TAKEN, {}, []);
+  await stubAnswer(page, ANSWERED_HERE, {}, []);
   await page.goto('/');
   await dismissOnboardingModal(page);
   await openPanel(page, /^Harness$/, '.gl-panel--harness');
 
   const panel = page.locator('.gl-panel--harness');
   await expect(panel.locator('[data-ask="ask-1"]')).toBeVisible({ timeout: SETTLED });
+  await expect(panel.locator('.harness__answer-name')).toHaveCount(1, { timeout: SETTLED });
   await expect(panel.locator('.harness__tool')).toHaveCount(2, { timeout: SETTLED });
   // The form is drawn before anything is counted: a count taken first passes on an empty panel.
   await expect(panel.locator('form.harness__instruct')).toHaveCount(1, { timeout: SETTLED });
   const controls = 'button, input, select, textarea, a[href]';
   // Outside the form: the control that reads the tools again, and the address they were read from.
-  await expect(panel.locator(controls)).toHaveCount(5);
+  await expect(panel.locator(controls)).toHaveCount(8);
   await expect(panel.locator('form.harness__instruct').locator(controls)).toHaveCount(3);
   await expect(panel.locator('[data-harness-list="tools"]').locator(controls)).toHaveCount(2);
   await expect(panel.locator('.harness__tool').locator(controls)).toHaveCount(0);
-  await expect(panel.locator('[data-harness-list="queue"]').locator(controls)).toHaveCount(0);
+  // Under the questions: the name, and a button for each option of the one question held.
+  const queue = panel.locator('[data-harness-list="queue"]');
+  await expect(queue.locator(controls)).toHaveCount(3);
+  await expect(queue.locator('.harness__answer-name')).toHaveValue('');
+  await expect(queue.locator('[data-ask="ask-1"] .harness__answer')).toHaveText(['approve', 'hold']);
+  for (const button of await queue.locator('.harness__answer').all()) await expect(button).toBeDisabled();
+  await expect(queue.locator('.harness__answer-needs')).toContainText('No name is filled in');
   await expect(panel.locator('.harness__answer-where')).toContainText('qmcp human respond');
 
   expect(sent.length).toBeGreaterThan(0);
@@ -378,4 +419,160 @@ test('the tools are read once and on asking, a list that fails is its sentence, 
   await expect.poll(asked).toBe(3);
   expect(sent.filter((request) => request.method() !== 'GET')).toEqual([]);
   await expect(section.locator('button')).toHaveCount(1);
+});
+
+test('an answer pressed is posted once under the name typed, and the question leaves the list', async ({ page }) => {
+  // Mutations: drop `answering` from `answerable` -- a double press posts twice; send
+  // no `answered_by` -- the answer names nobody; skip `ask()` after an answer -- the
+  // row stays until the interval; leave the other rows' buttons live while one is out.
+  const posted: Request[] = [];
+  const readAt: number[] = [];
+  let repliedAt = 0;
+  await page.route('**/harness/data*', (route) => {
+    readAt.push(Date.now());
+    return route.fulfill(envelope(repliedAt ? held(ask('ask-2')) : held(ask('ask-1'), ask('ask-2'))));
+  });
+  await stubAnswer(page, ANSWERED_HERE, {
+    answered: true, where: 'http://harness/v1/human/responses',
+    response: { id: 'res-1', request_id: 'ask-1', response: 'accept', responded_by: 'Pat Example' },
+  }, posted, 400, (at) => { repliedAt = at; });
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  const queue = page.locator('.gl-panel--harness [data-harness-list="queue"]');
+  const accept = queue.locator('[data-ask="ask-1"] [data-answer="accept"]');
+
+  await expect(accept).toBeDisabled({ timeout: SETTLED });
+  await queue.locator('.harness__answer-name').fill('Pat Example');
+  await expect(accept).toBeEnabled();
+  await accept.dblclick();
+  await expect(queue.locator('[data-ask="ask-2"] [data-answer="reject"]')).toBeDisabled();
+
+  const outcome = queue.locator('.harness__answer-outcome');
+  await expect(outcome).toHaveAttribute('data-kind', 'answered', { timeout: SETTLED });
+  await expect(outcome).toHaveText('the harness recorded accept for ask-1, given by Pat Example.');
+  expect(posted.length).toBe(1);
+  expect(posted[0].postDataJSON()).toEqual({ request_id: 'ask-1', response: 'accept', answered_by: 'Pat Example' });
+  // The list is read as the reply arrives, not at the next interval.
+  await expect.poll(() => readAt.some((at) => at >= repliedAt && at <= repliedAt + 600), { timeout: 2_000 }).toBe(true);
+  await expect(queue.locator('[data-ask="ask-1"]')).toHaveCount(0);
+  await expect(queue.locator('[data-ask="ask-2"] [data-answer="reject"]')).toBeEnabled();
+});
+
+test('the name typed lasts for the page and no longer, and a question answered elsewhere leaves without a press', async ({ page }) => {
+  // Mutations: hold the name in the panel's own closure -- a panel closed and
+  // opened again asks for it again; keep it in the browser's storage -- a page
+  // loaded again answers under a name nobody typed there; drop the panel's
+  // interval -- a question answered at another surface stays.
+  let asked = 0;
+  const posted: Request[] = [];
+  await page.route('**/harness/data*', (route) => {
+    asked += 1;
+    return route.fulfill(envelope(asked === 1 ? held(ask('ask-1'), ask('ask-2')) : held(ask('ask-2'))));
+  });
+  await stubAnswer(page, ANSWERED_HERE, {}, posted);
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  const queue = page.locator('.gl-panel--harness [data-harness-list="queue"]');
+
+  await expect(queue.locator('[data-ask="ask-1"]')).toHaveCount(1, { timeout: SETTLED });
+  await queue.locator('.harness__answer-name').fill('Pat Example');
+  await expect(queue.locator('[data-ask="ask-1"]')).toHaveCount(0, { timeout: SETTLED });
+  await expect(queue.locator('[data-ask="ask-2"]')).toHaveCount(1);
+  expect(posted.length).toBe(0);
+
+  // Closed in the dock and opened again, the panel still has the name.
+  await page.locator('.lm_tab', { hasText: 'Harness' }).locator('.lm_close_tab').click();
+  await expect(page.locator('.gl-panel--harness')).toHaveCount(0);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  await expect(queue.locator('.harness__answer-name')).toHaveValue('Pat Example', { timeout: SETTLED });
+  await expect(queue.locator('.harness__answer-needs')).toHaveCount(0);
+
+  // Loaded again, the page has none, and the browser was given nothing to keep.
+  await page.reload();
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  await expect(queue.locator('.harness__answer-name')).toHaveValue('', { timeout: SETTLED });
+  await expect(queue.locator('.harness__answer-needs')).toHaveCount(1);
+  expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => /answer/i.test(key)))).toEqual([]);
+});
+
+test('a refused answer is the harness\'s words with what to make of them, and the list is read again', async ({ page }) => {
+  // Mutations: show `answered` for every reply -- a refusal reads as taken; read
+  // the list only after an answer taken -- a question answered elsewhere stays offered.
+  const posted: Request[] = [];
+  const readAt: number[] = [];
+  let repliedAt = 0;
+  await page.route('**/harness/data*', (route) => {
+    readAt.push(Date.now());
+    return route.fulfill(envelope(held(ask('ask-1'))));
+  });
+  await stubAnswer(page, ANSWERED_HERE, {
+    available: false, refused: true, problem: 'the harness refused: 409 Request has already been responded to',
+    remedy: 'it is answered already, here or at another surface', where: 'http://harness/v1/human/responses',
+  }, posted, 300, (at) => { repliedAt = at; });
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  const queue = page.locator('.gl-panel--harness [data-harness-list="queue"]');
+
+  await queue.locator('.harness__answer-name').fill('Pat Example');
+  await queue.locator('[data-ask="ask-1"] [data-answer="later"]').click();
+  const outcome = queue.locator('.harness__answer-outcome');
+  await expect(outcome).toHaveAttribute('data-kind', 'refused', { timeout: SETTLED });
+  await expect(outcome).toHaveText(
+    'the harness refused: 409 Request has already been responded to — it is answered already, here or at another surface');
+  expect(posted[0].postDataJSON()).toEqual({ request_id: 'ask-1', response: 'later', answered_by: 'Pat Example' });
+  await expect.poll(() => readAt.some((at) => at >= repliedAt && at <= repliedAt + 600), { timeout: 2_000 }).toBe(true);
+});
+
+test('a question that lists no options takes a typed answer, and one not held takes none', async ({ page }) => {
+  // Mutations: offer nothing where a question lists no options -- it can only be
+  // answered in a terminal; offer an answer on a row the harness no longer holds.
+  const posted: Request[] = [];
+  await page.route('**/harness/data*', (route) => route.fulfill(envelope(held(
+    ask('ask-1', { options: null, request_type: 'input' }), ask('ask-2', { status: 'responded' })))));
+  await stubAnswer(page, ANSWERED_HERE, {
+    answered: true, where: 'http://harness/v1/human/responses',
+    response: { id: 'res-2', request_id: 'ask-1', response: 'next week', responded_by: 'Pat Example' },
+  }, posted);
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  const queue = page.locator('.gl-panel--harness [data-harness-list="queue"]');
+  const row = queue.locator('[data-ask="ask-1"]');
+
+  await expect(row.locator('.harness__answer-text')).toHaveCount(1, { timeout: SETTLED });
+  await expect(queue.locator('[data-ask="ask-2"]')).toHaveCount(1);
+  await expect(queue.locator('[data-ask="ask-2"]').locator('button, input')).toHaveCount(0);
+  await queue.locator('.harness__answer-name').fill('Pat Example');
+  await expect(row.locator('.harness__answer')).toBeDisabled();
+  await row.locator('.harness__answer-text').fill('next week');
+  await row.locator('.harness__answer').click();
+  await expect(queue.locator('.harness__answer-outcome')).toHaveAttribute('data-kind', 'answered', { timeout: SETTLED });
+  expect(posted.map((request) => request.postDataJSON())).toEqual([
+    { request_id: 'ask-1', response: 'next week', answered_by: 'Pat Example' }]);
+});
+
+test('where an answer is not taken, the panel says where one is given and offers no control', async ({ page }) => {
+  // Mutation: draw the controls whatever the standing says -- a reader on another
+  // machine is offered a press the API refuses.
+  const posted: Request[] = [];
+  await page.route('**/harness/data*', (route) => route.fulfill(envelope(held(ask('ask-1')))));
+  await stubAnswer(page, {
+    available: false, refused: true,
+    problem: 'an answer is not taken here: the request came from another machine',
+    remedy: 'give it in a terminal: `qmcp human respond <id> <option>`', where: '/harness/answers',
+  }, {}, posted);
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+  const queue = page.locator('.gl-panel--harness [data-harness-list="queue"]');
+
+  await expect(queue.locator('.harness__answer-away')).toContainText('another machine', { timeout: SETTLED });
+  await expect(queue.locator('.harness__answer-away')).toContainText('qmcp human respond');
+  await expect(queue.locator('[data-ask="ask-1"]')).toHaveCount(1);
+  await expect(queue.locator('button, input')).toHaveCount(0);
+  expect(posted.length).toBe(0);
 });

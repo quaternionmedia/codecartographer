@@ -10,6 +10,7 @@
  */
 
 import { RequestHandler } from '../../services/request_handler';
+import { answerOutcome, type AnswerOutcome } from './answer';
 import { instructOutcome, standingOf, type InstructOutcome, type InstructStanding } from './instruct';
 import { saveOutcome, type SaveOutcome } from './compose';
 import { listQuery, threadQuery, type Chosen } from './threads';
@@ -103,6 +104,18 @@ export class EstateService {
     const url = `${harnessUrl}/instructions`;
     const body: Record<string, unknown> = project.trim() ? { text, project } : { text };
     return instructOutcome(await RequestHandler.postRequest(url, body).catch(() => null), url);
+  }
+
+  /** Whether this window relays an answer to a held question for this reader. */
+  public static async answerStanding(harnessUrl: string): Promise<InstructStanding> {
+    return standingOf(await RequestHandler.getRequest(`${harnessUrl}/answers`).catch(() => null));
+  }
+
+  /** One answer to a question the harness holds, relayed by the server under a name. Sent once. */
+  public static async answer(harnessUrl: string, id: string, response: string, by: string): Promise<AnswerOutcome> {
+    const url = `${harnessUrl}/answers`;
+    const body = { request_id: id, response, answered_by: by };
+    return answerOutcome(await RequestHandler.postRequest(url, body).catch(() => null), url);
   }
 
   /** The tools the harness offers and what each takes. */
