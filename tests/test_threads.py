@@ -1,4 +1,4 @@
-"""`/harness/threads`, `/harness/thread` and `/harness/thread/gjgf`: the archive, read for a panel.
+"""`/harness/threads`, `/harness/thread`, its deltas and its graph: the archive, read for a panel.
 
 The harness is stood in for at `qmcp_client.fetch`, the one function that
 reads it, so every test here runs the real routes and the real service above
@@ -49,14 +49,38 @@ def _thread(roles: tuple[str, ...] = ("asker", "helper", "helper", "asker", "hel
 
 
 ONE = thread_service.path("ink", "t-1")
+SETTLED = thread_service.settled_path("ink", "t-1")
+WHOLE = "alpha/delta/thread-t-1"
+
+
+def _payload(name: str, title: str | None, kind: str = "decision", **over) -> dict:
+    return {"schema": 1, "project": "alpha", "perspective": "ink/thread",
+            "delta": {"name": name, "title": title, "description": "", "phase": "brainstorm",
+                      "delta_type": kind, "priority": "medium"},
+            "links": [{"link_type": "address", "target_id": None, "target_name": f"alpha/delta/{name}"},
+                      {"link_type": "thread", "target_id": None, "target_name": "https://example.invalid/t-1"}],
+            **over}
+
+
+def _settled(**over) -> dict:
+    return {"source": "ink", "id": "t-1", "perspective": "ink/thread",
+            "deltas": [_payload("thread-t-1", "Tidy the Shed", "thread"),
+                       _payload("keep-the-mower", "Keep the mower"),
+                       _payload("patch-the-felt", None)],
+            "relations": [{"source": "alpha/delta/keep-the-mower", "relation": "part-of", "target": WHOLE},
+                          {"source": "alpha/delta/patch-the-felt", "relation": "part-of", "target": WHOLE}],
+            "spent": 0, **over}
 
 
 class Harness:
     """Answers each path as told, and records what it was asked."""
 
-    def __init__(self, archive=None, thread=None, down=False):
+    def __init__(self, archive=None, thread=None, down=False, settled=None):
         self.answers = {thread_service.LIST: _archive() if archive is None else archive,
-                        ONE: _thread() if thread is None else thread, "/health": HEALTH}
+                        ONE: _thread() if thread is None else thread, "/health": HEALTH,
+                        SETTLED: _settled()}
+        if settled is not None:
+            self.answers[SETTLED] = settled
         self.down = down
         self.asked: list[str] = []
 
@@ -147,12 +171,12 @@ def test_a_harness_that_is_not_answering_is_unreachable_on_each_route(harness):
     is down reads as an archive that holds nothing."""
     harness(down=True)
     for route, params in (("/harness/threads", {}), ("/harness/thread", CHOSEN),
-                          ("/harness/thread/gjgf", CHOSEN)):
+                          ("/harness/thread/deltas", CHOSEN), ("/harness/thread/gjgf", CHOSEN)):
         results = _get(route, **params)
         assert results.get("unreachable") is True, route
         assert "nothing is answering" in results["problem"]
         assert "--start harness" in results["remedy"]
-        assert not {"threads", "turns", "graph"} & set(results), route
+        assert not {"threads", "turns", "graph", "deltas"} & set(results), route
 
 
 @pytest.mark.parametrize("archive", [{"schema": 1}, {"threads": "none"}, ["a list"]])
@@ -377,3 +401,109 @@ def test_an_unknown_layout_is_a_sentence_naming_the_registered_ones(harness):
     assert results.get("unreadable") is True
     assert "kamada_kawai_layout" in results["remedy"]
     assert "graph" not in results
+
+
+# --- what the harness says a conversation settled -------------------------------
+def test_what_a_conversation_settled_is_asked_for_on_the_harnesss_own_route(harness):
+    """Mutation: ask for the conversation -- its turns come back and are read as no list of deltas."""
+    assert thread_service.settled_path("a b", "x/y") == "/v1/threads/a%20b/x%2Fy/deltas"
+    stood = harness()
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert stood.asked == [SETTLED]
+    assert results["where"] == BASE + SETTLED
+    assert (results["source"], results["id"], results["perspective"]) == ("ink", "t-1", "ink/thread")
+
+
+def test_each_delta_is_the_harnesss_words_with_its_address_apart_from_its_other_links(harness):
+    """Mutations: list the address among the links -- it is said twice; take
+    the name for the address -- a delta in another project is addressed
+    wrongly; give a delta with no title a made-up one."""
+    harness()
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert results["count"] == 3 and results["more"] == 0 and results["spent"] == 0
+    first = results["deltas"][0]
+    assert first == {"name": "thread-t-1", "title": "Tidy the Shed", "phase": "brainstorm", "type": "thread",
+                     "priority": "medium", "project": "alpha", "perspective": "ink/thread",
+                     "address": WHOLE,
+                     "links": [{"kind": "thread", "target": "https://example.invalid/t-1"}],
+                     "of": [], "parts": 2}
+    assert results["deltas"][2]["title"] is None and results["deltas"][2]["name"] == "patch-the-felt"
+
+
+def test_how_the_deltas_compose_is_the_harnesss_relations_and_no_other(harness):
+    """Mutations: count every relation as a part of every delta; read a shared
+    prefix as containment -- a delta no relation names is part of the whole;
+    give a delta without an address the relations of an empty source."""
+    settled = _settled()
+    settled["deltas"].append(_payload("thread-t-1-aside", "An aside"))
+    settled["deltas"].append({"delta": {"name": "loose", "title": "Loose"}, "links": []})
+    settled["relations"].append({"source": "", "relation": "part-of", "target": ""})
+    harness(settled=settled)
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    by_name = {row["name"]: row for row in results["deltas"]}
+    assert results["relations"] == 3
+    assert by_name["keep-the-mower"]["of"] == [{"relation": "part-of", "target": WHOLE}]
+    assert by_name["keep-the-mower"]["parts"] == 0
+    assert by_name["thread-t-1"]["parts"] == 2 and by_name["thread-t-1"]["of"] == []
+    assert by_name["thread-t-1-aside"]["of"] == [] and by_name["thread-t-1-aside"]["parts"] == 0
+    assert by_name["loose"]["address"] == "" and by_name["loose"]["of"] == [] and by_name["loose"]["parts"] == 0
+
+
+def test_a_conversation_that_settled_nothing_is_an_empty_list_and_not_a_problem(harness):
+    """Mutation: answer a problem for an empty list -- settling nothing reads as the harness failing."""
+    harness(settled=_settled(deltas=[], relations=[]))
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert results["deltas"] == [] and results["count"] == 0 and results["relations"] == 0
+    assert "unreadable" not in results and "unreachable" not in results
+
+
+def test_an_answer_with_no_list_of_deltas_is_unreadable(harness):
+    """Mutation: read missing deltas as none -- another document is a conversation that settled nothing."""
+    harness(settled={"source": "ink", "id": "t-1"})
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert results.get("unreadable") is True and "no list of `deltas`" in results["problem"]
+
+
+def test_deltas_of_a_conversation_the_harness_does_not_serve_are_the_harnesss_sentence(harness):
+    """Mutation: keep the client's sentence for a 404 -- a conversation the harness cannot find reads as a missing route."""
+    stood = harness()
+    stood.answers[SETTLED] = Reach(False, BASE + SETTLED, status=404, problem="the harness refused (404)",
+                                   remedy="update the harness", detail="no ink thread 't-1'")
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert results.get("unreadable") is True
+    assert results["problem"] == "no ink thread 't-1'" and results["remedy"] == ""
+
+
+def test_no_conversation_named_asks_the_harness_for_no_deltas(harness):
+    """Mutation: ask with an empty word -- another route of the harness answers."""
+    stood = harness()
+    for params in ({}, {"source": "ink"}, {"id": "t-1"}, {"source": "ink", "id": " "}):
+        stood.asked.clear()
+        results = _get("/harness/thread/deltas", **params)
+        assert results.get("unreadable") is True
+        assert "a source and an id are both needed" in results["problem"]
+        assert stood.asked == []
+
+
+def test_a_long_list_of_deltas_is_cut_and_the_rest_are_counted(harness):
+    """Mutations: send every delta; count the ones listed as all there are."""
+    many = [_payload(f"d-{index}", f"Decision {index}") for index in range(thread_service.SETTLED + 3)]
+    harness(settled=_settled(deltas=many, relations=[]))
+    results = _get("/harness/thread/deltas", **CHOSEN)
+    assert len(results["deltas"]) == thread_service.SETTLED
+    assert results["count"] == thread_service.SETTLED + 3 and results["more"] == 3
+    assert results["deltas"][0]["name"] == "d-0"
+
+
+def test_what_the_answer_cost_is_the_harnesss_count(harness):
+    """Mutation: say nothing was spent whatever the harness says."""
+    harness(settled=_settled(spent=2))
+    assert _get("/harness/thread/deltas", **CHOSEN)["spent"] == 2
+
+
+def test_the_window_declares_that_it_reads_what_a_conversation_settled():
+    """Mutation: leave the use out of `USES` -- the Coverage panel says this window does not read the route."""
+    from codecarto.services import coverage_service
+
+    assert coverage_service.Use("GET", "/v1/threads/{}/{}/deltas", "GET", "/harness/thread/deltas",
+                                "threads-panel") in coverage_service.USES

@@ -108,6 +108,7 @@ USES: tuple[Use, ...] = (
     Use("GET", "/v1/topology/schema/{}", "GET", "/designer/schema/{kind}", "compose-panel"),
     Use("GET", "/v1/threads", "GET", "/harness/threads", "threads-panel"),
     Use("GET", "/v1/threads/{}/{}", "GET", "/harness/thread", "threads-panel"),
+    Use("GET", "/v1/threads/{}/{}/deltas", "GET", "/harness/thread/deltas", "threads-panel"),
 )
 
 SERVES, READ_BY, WRITTEN_BY, SHOWN_IN = "serves", "read by", "written by", "shown in"

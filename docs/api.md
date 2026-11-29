@@ -1146,6 +1146,20 @@ share only when the conversation holds as many turns and ends alike. Without
 both words the route asks the harness nothing and says so. A conversation
 the harness does not serve is `unreadable` with the harness's sentence.
 
+### GET `/harness/thread/deltas?source=&id=`
+
+What the harness says that conversation settled, read from the harness's own
+route for it and worked out from nothing else. `deltas` lists each payload's
+`name`, `title`, `phase`, `type`, `priority`, `project` and `perspective` as
+the harness gives them, its `address`, its other `links` (`kind`, `target`),
+the relations it is the source of (`of`: `relation`, `target`) and how many
+relations name it as their target (`parts`). The list is cut to the rows a
+panel shows, with `count` and `more`. `relations` counts the harness's
+relations and `spent` is its count of paid calls the answer made. A
+conversation that settled nothing is an empty list; an answer that carries
+no list is `unreadable`, as is a conversation the harness does not serve,
+with the harness's sentence.
+
 ### GET `/harness/thread/gjgf?source=&id=&layout=&palette_id=`
 
 That conversation's newest turns as `GraphData`, laid out by

@@ -3,7 +3,9 @@
 `read_list` is what the harness lists, as it lists it. `read` is one
 conversation's turns. `summary` is what a panel shows of one; `picture` turns
 its turns into nodes and edges and hands them to the serializer every other
-graph here goes through.
+graph here goes through. `read_settled` is what the harness says one
+conversation settled: its deltas and how they compose, as the harness gives
+them, with nothing derived here from the turns.
 
     role            --said-->      turn        a turn that opens an exchange
     turn            --replied-->   turn        each turn after it, until the next opens
@@ -56,6 +58,12 @@ LABEL = 24
 
 SAID = 600
 """Characters of a turn's text on its hover and in a panel's list."""
+
+SETTLED = 40
+"""Deltas listed for a panel; the rest are counted."""
+
+ADDRESS = "address"
+"""The kind of link whose target is the delta's own address."""
 
 LAYOUT = "Reading Order"
 
@@ -183,6 +191,68 @@ def read(source: str, identifier: str, base: str | None = None) -> dict[str, Any
         "started_at": document.get("started_at"),
         "partial": document.get("partial"),
         "turns": _dicts(document["turns"]),
+    }
+
+
+def settled_path(source: str, identifier: str) -> str:
+    """The harness's route for what one conversation settled."""
+    return f"{path(source, identifier)}/deltas"
+
+
+def _delta(payload: dict[str, Any], relations: list[dict[str, Any]]) -> dict[str, Any]:
+    """One delta as a panel lists it: the harness's words, and how it composes."""
+    delta = _dict(payload.get("delta"))
+    links = [{"kind": str(link.get("link_type") or ""), "target": str(link.get("target_name") or "")}
+             for link in _dicts(payload.get("links"))]
+    address = next((link["target"] for link in links if link["kind"] == ADDRESS), "")
+    return {
+        "name": delta.get("name"), "title": delta.get("title"), "phase": delta.get("phase"),
+        "type": delta.get("delta_type"), "priority": delta.get("priority"),
+        "project": payload.get("project"), "perspective": payload.get("perspective"),
+        "address": address,
+        "links": [link for link in links if link["kind"] != ADDRESS],
+        "of": [{"relation": str(row.get("relation") or ""), "target": str(row.get("target") or "")}
+               for row in relations if address and row.get("source") == address],
+        "parts": sum(1 for row in relations if address and row.get("target") == address),
+    }
+
+
+def read_settled(source: str, identifier: str, base: str | None = None) -> dict[str, Any]:
+    """What the harness says one conversation settled, or the one problem.
+
+    `deltas` are the harness's payloads, each cut to what a panel lists, the
+    first `SETTLED` of them; `relations` counts how the harness says they
+    compose, and each delta carries the relations it is the source of and how
+    many it is the target of. `spent` is the harness's count of paid calls
+    the answer made. A harness that could not answer is told apart from a
+    conversation that settled nothing: the first is a problem, the second an
+    empty list.
+    """
+    if not source.strip() or not identifier.strip():
+        return _problem("unreadable", "no conversation is named: a source and an id are both needed",
+                        "", f"{base or qmcp_client.base_url()}{LIST}")
+    reach = qmcp_client.fetch(settled_path(source, identifier), base, remedy_404=NO_ROUTE)
+    if not reach.ok:
+        found = absent(reach)
+        if isinstance(reach.detail, str) and reach.detail:
+            found.update(problem=reach.detail, remedy="")
+        return found
+    document = reach.document
+    if not isinstance(document, dict) or not isinstance(document.get("deltas"), list):
+        return _problem("unreadable", "the harness's answer carries no list of `deltas`",
+                        "", reach.where)
+    relations = _dicts(document.get("relations"))
+    payloads = _dicts(document["deltas"])
+    return {
+        "where": reach.where,
+        "source": document.get("source", source),
+        "id": document.get("id", identifier),
+        "perspective": document.get("perspective"),
+        "deltas": [_delta(payload, relations) for payload in payloads[:SETTLED]],
+        "count": len(payloads),
+        "more": max(len(payloads) - SETTLED, 0),
+        "relations": len(relations),
+        "spent": document.get("spent"),
     }
 
 

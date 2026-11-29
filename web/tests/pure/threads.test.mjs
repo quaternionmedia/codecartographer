@@ -10,8 +10,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  chosenOf, drawnIs, drawnShown, followDue, followShown, listQuery, moreShown, readingShown, rolesShown,
-  threadQuery, titleShown, turnsShown,
+  chosenOf, composesShown, deltaNamed, deltaShown, drawnIs, drawnShown, followDue, followShown, listQuery,
+  moreShown, readingShown, rolesShown, settledMoreShown, settledShown, spentShown, threadQuery, titleShown,
+  turnsShown,
 } from '../../dist-pure/features/estate/threads.js';
 
 test('the archive is asked for by a source and a text, each only when given', () => {
@@ -95,4 +96,52 @@ test('the hint says whether the graph follows the conversation or stays as drawn
   // says the graph is drawn again.
   assert.match(followShown(true, 15), /read again every 15 s, and drawn again when its turns change/);
   assert.match(followShown(false, 15), /stays as drawn until it is drawn again/);
+});
+
+const delta = (over = {}) => ({
+  name: 'keep-the-mower', title: 'Keep the mower', phase: 'brainstorm', type: 'decision', priority: 'medium',
+  project: 'alpha', perspective: 'ink/thread', address: 'alpha/delta/keep-the-mower', links: [], of: [], parts: 0,
+  ...over,
+});
+
+test('what a conversation settled is counted, and settling nothing is said as that', () => {
+  // Mutations: say `0 deltas` of a conversation that settled nothing; leave the relations out.
+  assert.equal(settledShown(0, 0), 'the harness says this conversation settled nothing');
+  assert.equal(settledShown(1, 0), 'the harness names 1 delta for this conversation');
+  assert.equal(settledShown(3, 2), 'the harness names 3 deltas for this conversation, held together by 2 relations');
+  assert.equal(settledShown(2, 1), 'the harness names 2 deltas for this conversation, held together by 1 relation');
+});
+
+test('a delta is named by its title, then by its name, and says when it has neither', () => {
+  // Mutation: name it by its name alone -- a titled delta shows its slug.
+  assert.equal(deltaNamed(delta()), 'Keep the mower');
+  assert.equal(deltaNamed(delta({ title: null })), 'keep-the-mower');
+  assert.equal(deltaNamed(delta({ title: ' ', name: null })), 'no title');
+});
+
+test('a delta says its kind, its priority and its project, each only when stated', () => {
+  // Mutation: say `priority` of a delta the harness gives none.
+  assert.equal(deltaShown(delta()), 'decision · medium priority · alpha');
+  assert.equal(deltaShown(delta({ priority: null, project: undefined })), 'decision');
+  assert.equal(deltaShown(delta({ type: null, priority: '', project: '' })), '');
+});
+
+test('a delta says each relation it is the source of and how many deltas name it', () => {
+  // Mutations: leave out the relations it is the source of; say `0 deltas here name it`.
+  assert.equal(composesShown(delta({ of: [{ relation: 'part-of', target: 'alpha/delta/thread-t-1' }] })),
+    'part-of alpha/delta/thread-t-1');
+  assert.equal(composesShown(delta({ parts: 2 })), '2 deltas here name it');
+  assert.equal(composesShown(delta({ parts: 1, of: [{ relation: 'refines', target: 'x' }] })),
+    'refines x · 1 delta here names it');
+  assert.equal(composesShown(delta()), '');
+});
+
+test('a list of deltas cut short says how many are held back, and a paid answer says its cost', () => {
+  // Mutations: say `0 more`; say a cost of an answer that spent nothing.
+  assert.equal(settledMoreShown(0), '');
+  assert.equal(settledMoreShown(3), '3 more the harness names are not listed here.');
+  assert.equal(spentShown(0), '');
+  assert.equal(spentShown(undefined), '');
+  assert.equal(spentShown(1), 'the harness made 1 paid call to answer');
+  assert.equal(spentShown(4), 'the harness made 4 paid calls to answer');
 });

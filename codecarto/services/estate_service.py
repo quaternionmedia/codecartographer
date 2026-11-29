@@ -212,7 +212,7 @@ SEAMS: tuple[Seam, ...] = (
     Seam("harness", "the work, and the only source of it", probe_harness,
          routes=("/topology/gjgf", "/topology/available", "/topology/data",
                  "/harness/data", "/harness/interactions",
-                 "/harness/gjgf", "/harness/threads", "/harness/thread",
+                 "/harness/gjgf", "/harness/threads", "/harness/thread", "/harness/thread/deltas",
                  "/harness/thread/gjgf", "/harness/coverage",
                  "/harness/coverage/gjgf", "/harness/surfaces",
                  "/harness/surfaces/gjgf"),

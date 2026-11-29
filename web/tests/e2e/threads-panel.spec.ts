@@ -58,6 +58,23 @@ function conversation(count = 5, mark = '5 u-5 40') {
   };
 }
 
+const WHOLE = 'alpha/delta/thread-t-1';
+
+/** What the harness says the conversation settled, as the panel is given it. */
+function settledOf(over: Record<string, unknown> = {}) {
+  const row = (name: string, title: string | null, type: string, of: unknown[], parts: number) => ({
+    name, title, phase: 'brainstorm', type, priority: 'medium', project: 'alpha', perspective: 'ink/thread',
+    address: `alpha/delta/${name}`, links: [{ kind: 'thread', target: 'https://example.invalid/t-1' }], of, parts,
+  });
+  return {
+    where: `${WHERE}/ink/t-1/deltas`, source: 'ink', id: 't-1', perspective: 'ink/thread',
+    deltas: [row('thread-t-1', 'Tidy the Shed', 'thread', [], 2),
+      row('keep-the-mower', 'Keep the mower', 'decision', [{ relation: 'part-of', target: WHOLE }], 0),
+      row('patch-the-felt', null, 'decision', [{ relation: 'part-of', target: WHOLE }], 0)],
+    count: 3, more: 0, relations: 2, spent: 0, ...over,
+  };
+}
+
 const envelope = (results: unknown) => ({
   status: 200,
   contentType: 'application/json',
@@ -90,10 +107,13 @@ async function openThreads(page: Page): Promise<void> {
   await page.locator('.gl-panel--threads').waitFor({ state: 'visible' });
 }
 
-/** Stand in for the three routes, each matched by its own path. */
+/** Stand in for the four routes, each matched by its own path. */
 async function stand(page: Page, how: {
   list?: (url: URL) => unknown; thread?: () => unknown; graph?: (url: URL) => Record<string, unknown>;
+  settled?: () => unknown;
 } = {}): Promise<void> {
+  await page.route(/\/harness\/thread\/deltas/, (route) =>
+    route.fulfill(envelope(how.settled ? how.settled() : settledOf())));
   await page.route(/\/harness\/threads(\?|$)/, (route) =>
     route.fulfill(envelope(how.list ? how.list(new URL(route.request().url())) : archive())));
   await page.route(/\/harness\/thread\?/, (route) =>
@@ -360,4 +380,92 @@ test('unticked, the conversation drawn stays as drawn while the panel reads agai
   expect(drawn).toBe(1);
   await expect(node(page, 'turn:u-5')).toHaveCount(0);
   await expect(page.locator('.threads__followed')).toHaveCount(0);
+});
+
+async function drawFirst(page: Page): Promise<void> {
+  await openThreads(page);
+  await expect(page.locator('.threads__thread')).toHaveCount(3, { timeout: SETTLED });
+  await page.locator('.threads__draw').first().click();
+  await expect(node(page, 'turn:u-1')).toHaveCount(1, { timeout: SETTLED });
+  await page.locator('.lm_tab', { hasText: /Threads/ }).click();
+}
+
+test('the conversation drawn lists what the harness says it settled, each delta with how it composes', async ({ page }) => {
+  // Mutations: ask for the deltas of no conversation -- the query names
+  // none; leave how a delta composes out of its row; name a delta without a
+  // title `no title` when the harness gives it a name.
+  await stand(page);
+  const asked = page.waitForRequest(/\/harness\/thread\/deltas/);
+  await drawFirst(page);
+  const url = new URL((await asked).url());
+  expect([url.searchParams.get('source'), url.searchParams.get('id')]).toEqual(['ink', 't-1']);
+
+  const section = page.locator('[data-threads="settled"]');
+  await expect(section.locator('.threads__settled')).toHaveText(
+    'the harness names 3 deltas for this conversation, held together by 2 relations', { timeout: SETTLED });
+  const deltas = section.locator('.threads__delta');
+  await expect(deltas).toHaveCount(3);
+  const whole = section.locator('[data-delta="thread-t-1"]');
+  await expect(whole.locator('.estate__name')).toHaveText('Tidy the Shed');
+  await expect(whole.locator('.estate-view__rung')).toHaveText('brainstorm');
+  await expect(whole.locator('.threads__kind')).toHaveText('thread · medium priority · alpha');
+  await expect(whole.locator('.threads__composes')).toHaveText('2 deltas here name it');
+  await expect(whole.locator('.threads__address')).toHaveText(WHOLE);
+  await expect(whole.locator('.threads__linked')).toHaveText('thread https://example.invalid/t-1');
+  const part = section.locator('[data-delta="patch-the-felt"]');
+  await expect(part.locator('.estate__name')).toHaveText('patch-the-felt');
+  await expect(part.locator('.threads__composes')).toHaveText(`part-of ${WHOLE}`);
+  await expect(section.locator('.threads__spent')).toHaveCount(0);
+  await expect(section.locator('.threads__settled-where')).toHaveAttribute('href', `${WHERE}/ink/t-1/deltas`);
+});
+
+test('a conversation that settled nothing says so, and one whose deltas are not read says that', async ({ page }) => {
+  // Mutations: show no section for an empty list -- settling nothing and
+  // not being read look alike; leave the problem out -- a harness that
+  // cannot answer reads as a conversation that settled nothing.
+  let answer: unknown = settledOf({ deltas: [], count: 0, relations: 0 });
+  await stand(page, { settled: () => answer });
+  await drawFirst(page);
+  const section = page.locator('[data-threads="settled"]');
+  await expect(section.locator('.threads__settled')).toHaveText(
+    'the harness says this conversation settled nothing', { timeout: SETTLED });
+  await expect(section.locator('.threads__delta')).toHaveCount(0);
+  await expect(section.locator('.threads-settled__problem')).toHaveCount(0);
+
+  answer = { unreadable: true, problem: "no ink thread 't-1'", remedy: '', where: `${WHERE}/ink/t-1/deltas` };
+  await page.locator('.threads__draw').first().click();
+  await page.locator('.lm_tab', { hasText: /Threads/ }).click();
+  const problem = section.locator('.threads-settled__problem');
+  await expect(problem).toContainText("no ink thread 't-1'", { timeout: SETTLED });
+  await expect(problem).toContainText('No delta is listed.');
+  await expect(section.locator('.threads__settled')).toHaveCount(0);
+  await expect(page.locator('.threads__turn')).toHaveCount(5);
+});
+
+test('a list of deltas cut short and an answer that cost a paid call each say so', async ({ page }) => {
+  // Mutations: leave out how many are held back; leave out what the answer cost.
+  await stand(page, { settled: () => settledOf({ count: 43, more: 40, spent: 2 }) });
+  await drawFirst(page);
+  const section = page.locator('[data-threads="settled"]');
+  await expect(section.locator('.threads__settled-more')).toHaveText(
+    '40 more the harness names are not listed here.', { timeout: SETTLED });
+  await expect(section.locator('.threads__spent')).toHaveText('the harness made 2 paid calls to answer');
+});
+
+test('what it settled is read again when the conversation holds another turn, and not on each reading', async ({ page }) => {
+  // Mutations: read the deltas on every reading of the conversation; never read them again.
+  let reading = conversation(4, '4 u-4 20');
+  let asked = 0;
+  await page.clock.install();
+  await stand(page, { thread: () => reading, settled: () => { asked += 1; return settledOf(); } });
+  await drawFirst(page);
+  await expect(page.locator('[data-threads="settled"] .threads__delta')).toHaveCount(3, { timeout: SETTLED });
+  expect(asked).toBe(1);
+  await page.clock.runFor(16_000);
+  await expect(page.locator('.threads__read')).toBeVisible();
+  expect(asked).toBe(1);
+  reading = conversation(5);
+  await page.clock.runFor(16_000);
+  await expect(page.locator('.threads__turn')).toHaveCount(5, { timeout: SETTLED });
+  await expect.poll(() => asked).toBe(2);
 });

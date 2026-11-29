@@ -387,6 +387,16 @@ drawn, up to a limit the panel states, and the caveat counts the rest.
 has, how many are drawn, and its newest turns. A conversation the archive
 lists and the harness does not serve is the harness's sentence there.
 
+*What the harness says it settled* lists the deltas the harness names for
+the conversation: each with its title, its phase, its kind, priority and
+project, its address, and how it composes, which is each relation it is the
+source of and how many of the others name it. These are the harness's own
+payloads, the ones the terminal front end takes in; nothing is worked out
+from the turns here. A conversation that settled nothing says so, and a
+harness that could not answer is its sentence, so the two are told apart.
+The list is read when the conversation is chosen and again when a reading
+finds its turns differ.
+
 While a conversation is chosen it is read again on an interval. With *follow
 the conversation* ticked, as it is when the panel opens, a reading whose
 turns differ from the graph's draws the graph again as it was asked for; the
