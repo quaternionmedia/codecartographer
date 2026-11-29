@@ -20,6 +20,7 @@ import { GRAPH_COPY, createGraphCopyPanel } from './panels/graph_copy_panel';
 import { PanelRegistry } from './panel_registry';
 import { AddPanelMenu } from './components/add_panel_menu';
 import { StepRail } from './components/step_rail';
+import { TourBox } from './components/tour_box';
 import { DEFAULT_LAYOUT_CONFIG } from './default_layout';
 import { FIRST_STEP } from './steps';
 import { fitStackMinimum } from './stack_min_size';
@@ -106,6 +107,10 @@ export const GoldenLayoutShell = (getCell: () => ICell): m.Component => {
     // been kept with another tab in front, or with a stack maximised.
     ctx.enterStep(FIRST_STEP);
 
+    // The box left open is over a page it is true of: the window is taken to
+    // its stage, and nothing is drawn on the way.
+    if (ctx.tour.kept.open) void ctx.openTour(true);
+
     // A `?show=` address opens its showgraph, once the dock exists to open
     // the Show panel in and the canvas has its size to fit the graph to.
     // Not awaited: nothing else at boot waits on a family being measured.
@@ -179,6 +184,11 @@ export const GoldenLayoutShell = (getCell: () => ICell): m.Component => {
                   ctx.githubAuthStatus.authenticated ? 'GH' : 'GH?'),
               ])
             : null,
+          m('button.gl-app-header__tour-btn', {
+            onclick: () => { if (ctx.tour.kept.open) ctx.closeTour(); else void ctx.openTour(); },
+            title: 'The tour: a journey through the windows, a stage at a time',
+            'aria-pressed': String(ctx.tour.kept.open),
+          }, 'Tour'),
           m('button.gl-app-header__help-btn', {
             onclick: () => HelpModal.open(),
             title: 'Help & walkthrough',
@@ -210,7 +220,8 @@ export const GoldenLayoutShell = (getCell: () => ICell): m.Component => {
 
         // ── Overlays (modals / toasts — rendered above GL chrome) ─────────
         m('div.gl-overlays', [
-          m(HelpModalComponent, { step: ctx.step, onStep: (id) => ctx.enterStep(id) }),
+          m(HelpModalComponent, { step: ctx.step, onStep: (id) => ctx.enterStep(id), onTour: () => { void ctx.openTour(); } }),
+          m(TourBox, { ctx }),
           m(ToastContainer),
         ]),
       ]);

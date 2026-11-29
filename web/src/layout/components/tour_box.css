@@ -1,0 +1,137 @@
+/* The Tour box (tour_box.ts): over the dock, under the help card. */
+
+.tour-box {
+  position: fixed;
+  z-index: 6000;
+  pointer-events: auto;
+  border: 1px solid var(--c-secondary, #00ff41);
+  border-radius: 6px;
+  background: var(--c-primary, #0a0a0a);
+  color: var(--c-font, #00ff41);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  font-size: 0.85em;
+}
+
+.tour-box--busy .tour-box__said {
+  opacity: 0.6;
+}
+
+.tour-box__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+  border-bottom: 1px solid var(--c-primary-light, #1a1a1a);
+}
+
+.tour-box--folded .tour-box__head {
+  border-bottom: 0;
+}
+
+.tour-box__title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.tour-box button {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--c-secondary, #00ff41);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--c-font, #00ff41);
+  cursor: pointer;
+  text-transform: none;
+}
+
+.tour-box button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tour-box button:hover:not(:disabled) {
+  background: var(--c-primary-light, #1a1a1a);
+}
+
+.tour-box__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+.tour-box__journeys {
+  width: 100%;
+  background: var(--c-primary, #0a0a0a);
+  color: var(--c-font, #00ff41);
+  border: 1px solid var(--c-secondary, #00ff41);
+  border-radius: 4px;
+  padding: 2px 4px;
+}
+
+.tour-box__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-box__stage[aria-current='step'] {
+  background: var(--c-secondary, #00ff41);
+  color: var(--c-font-inverse, #0a0a0a);
+}
+
+.tour-box__words,
+.tour-box__needs {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.tour-box__more summary {
+  cursor: pointer;
+  color: var(--c-font-muted, #00aa2a);
+}
+
+.tour-box__did {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.tour-box__row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gl-app-header__tour-btn {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--c-secondary, #00ff41);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-secondary, #00ff41);
+  font-size: 0.75em;
+  cursor: pointer;
+  text-transform: none;
+}
+
+.gl-app-header__tour-btn[aria-pressed='true'] {
+  background: var(--c-secondary, #00ff41);
+  color: var(--c-font-inverse, #0a0a0a);
+}
+
+/* A narrow window has no room for it beside the rail: the tour is opened
+   from the walkthrough card there (help_modal.ts). */
+@media (max-width: 900px) {
+  .gl-app-header__tour-btn {
+    display: none;
+  }
+}
