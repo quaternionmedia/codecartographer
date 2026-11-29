@@ -144,7 +144,7 @@ dossier's reading.
   left open shows it on its stage with the stage's windows forward, and draws
   nothing: the fold says ↻ draws it.
 
-Every stage reads. None sends an instruction, saves a design or starts anything
+Every stage reads. None answers a question, sends an instruction, saves a design or starts anything
 at the harness: those are presses in the panel the stage brings forward. A
 stage carries no record of whether it works, the box is not a window of the
 dock, and the address names no stage.
@@ -264,8 +264,20 @@ state, with the row that gave it; a box whose address names that project
 carries a ring in the state's colour and line, and a project no drawn box
 names says so here. *Questions for a person*, *Instructions* and *Tool runs*
 list the harness's rows
-and say how many more it holds. A question is answered in a terminal, and
-closing the panel clears the marks.
+and say how many more it holds. Closing the panel clears the marks.
+
+Under *Questions for a person* a person types the name answers are given
+under, once, and presses an option on a question's row; a question that
+lists no options takes a typed answer. One press answers one question. The
+harness takes the first answer a question is given, so a question answered
+at another surface leaves the list at the next reading, and a press on one
+already answered shows the harness's refusal in its own words. No name is
+filled in and no option is offered until one is typed. The name typed lasts
+as long as the page and is stored nowhere: a page loaded again asks for it.
+One answer is out at a
+time, and nothing answers more than one question. The controls are offered
+only to a person at the machine the window runs on; anywhere else the panel
+says where a question is answered and offers none.
 
 Under *Instructions* a person types what should be done, states a project or
 leaves the harness to read one from the text, and presses *record

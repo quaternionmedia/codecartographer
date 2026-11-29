@@ -63,7 +63,7 @@ codecarto/
 │   ├── cargo_router.py           # /cargo/*  a Cargo workspace and its recorded build, as GraphData
 │   ├── palette_router.py         # /palette/*
 │   ├── topology_router.py        # /topology/*     the harness's shapes, as GraphData
-│   ├── harness_router.py         # /harness/*      the harness's runs, queue and instructions, and who did what, read
+│   ├── harness_router.py         # /harness/*      the harness's runs, queue and instructions, and who did what, read; an instruction and an answer relayed
 │   ├── capability_router.py      # /capabilities/* the corpus's registry, as GraphData
 │   ├── overview_router.py        # /overview/*     dossier's seam, as GraphData
 │   ├── estate_router.py          # /estate/seams   every seam above, identified or not

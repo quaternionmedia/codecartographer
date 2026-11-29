@@ -58,6 +58,7 @@ ESTATE_SERVICES = (
     "codecarto/services/harness_service.py",
     # Relays one document to the harness and keeps none.
     "codecarto/services/instruct_service.py",
+    "codecarto/services/answer_service.py",
     "codecarto/services/interaction_service.py",
     "codecarto/services/interaction_graph.py",
     "codecarto/services/designer_service.py",

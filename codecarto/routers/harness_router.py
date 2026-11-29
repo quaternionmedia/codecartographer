@@ -27,6 +27,10 @@
   for the request asking, and where one is given when it does not.
 - `POST /harness/instructions` -- one instruction a person typed, relayed to
   the harness, which records it and runs nothing.
+- `GET /harness/answers` -- whether this window relays an answer to a held
+  question for the request asking.
+- `POST /harness/answers` -- one answer a person gave to a question the
+  harness holds, relayed to the harness with the name it was given under.
 
 Each answers in `generate_return`'s envelope with status 200. A harness that
 is not answering is a `results` carrying `unreachable`, a `problem`, a
@@ -34,7 +38,10 @@ is not answering is a `results` carrying `unreachable`, a `problem`, a
 instruction that was not recorded is a `results` carrying `refused` with the
 same three.
 
-Every route but the last reads. The last sends one document and keeps none.
+An answer that was not taken is a `results` carrying `refused` likewise.
+
+The two `POST` routes each send one document and keep none. Every other route
+reads.
 """
 
 from __future__ import annotations
@@ -46,7 +53,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from codecarto.models.plot_data import PlotOptions
-from codecarto.services import (coverage_service, estate_service, harness_service,
+from codecarto.services import (answer_service, coverage_service, estate_service, harness_service,
                                 surface_service,
                                 instruct_service, interaction_graph, interaction_service,
                                 thread_service, tool_service)
@@ -62,8 +69,16 @@ class Instruction(BaseModel):
     project: str | None = None
 
 
+class Answer(BaseModel):
+    """A person's answer: the question's id, the answer, and who gave it."""
+
+    request_id: str
+    response: str
+    answered_by: str = ""
+
+
 def _standing(request: Request) -> str:
-    """Why this request's instruction is not relayed, or "" when it is."""
+    """Why this request's write is not relayed, or "" when it is."""
     server = request.scope.get("server") or (None, None)
     client = request.client.host if request.client else None
     return instruct_service.standing(server[0], client, request.headers)
@@ -85,6 +100,24 @@ def instruct(body: Instruction, request: Request) -> dict[str, Any]:
     """
     return generate_return(results=instruct_service.record(
         body.text, body.project, _standing(request)))
+
+
+@HarnessRouter.get("/answers")
+def answer_standing(request: Request) -> dict[str, Any]:
+    """Whether an answer given here is relayed, for the panel's controls."""
+    return generate_return(
+        results=answer_service.availability(_standing(request)))
+
+
+@HarnessRouter.post("/answers")
+def answer(body: Answer, request: Request) -> dict[str, Any]:
+    """Relay one answer to a held question to the harness, once.
+
+    A plain `def`, so the post to the harness runs in the threadpool. The
+    harness's row is returned as it gave it, and its refusal in its own words.
+    """
+    return generate_return(results=answer_service.give(
+        body.request_id, body.response, body.answered_by, _standing(request)))
 
 
 @HarnessRouter.get("/data")

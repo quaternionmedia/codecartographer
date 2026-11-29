@@ -1114,6 +1114,38 @@ nothing.
 What the standing cannot see: a proxy on the same machine that adds no
 forwarding header, and who is at the keyboard.
 
+### GET `/harness/answers`
+
+Whether this window relays an answer to a question the harness holds, for
+the request asking. `available` is `true`, or `false` with a `problem` and a
+`remedy` naming the terminal command, on the terms `GET
+/harness/instructions` states. Asking sends nothing to the harness.
+
+### POST `/harness/answers`
+
+Body `{"request_id": "...", "response": "...", "answered_by": "..."}`. Relays
+one answer to the harness's own route for answering a held question, with
+`answered_by` as the harness's `responded_by`, once, and keeps nothing. The
+answer is sent as given; the id and the name are sent without the space
+around them. Whether the answer is one of the question's options, whether
+the question is answered already and whether it expired are the harness's to
+say.
+
+`results` is one of:
+
+- `answered: true` with `response`, the harness's row as it returned it, and
+  `where`;
+- `unreachable: true` with `problem`, `remedy` and `where`, when the harness
+  did not answer;
+- `refused: true` with `problem`, `remedy` and `where`: the harness's
+  refusal in its own words with its status; a blank id, a blank answer or a
+  blank name, for each of which nothing is sent; or a request that does not
+  stand as `GET /harness/instructions` describes, for which nothing is sent.
+
+The harness records an answer that names nobody. This route does not send
+one, and fills no name in. What it cannot see: whether the name given is the
+person at the keyboard.
+
 ### GET `/harness/interactions`
 
 Who did what at the harness, through which way in. `interactions` carries
