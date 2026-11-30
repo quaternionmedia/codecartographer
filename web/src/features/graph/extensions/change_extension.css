@@ -1,0 +1,47 @@
+/**
+ * What a pull request changes, on a node: a ring around the node's own shape,
+ * and everything not marked faded while a change is shown.
+ *
+ * The ring's stroke keeps its width at every zoom, so a mark reads on a canvas
+ * fitted to a whole repository. Each kind differs in line as well as in
+ * colour, because a theme moves the colours: a file's ring is a plain line, a
+ * removed file's is dashed, a folder standing for files not drawn is dotted,
+ * and a symbol's is a thin double dash. The colours are the application's
+ * tokens.
+ */
+
+.change-ring {
+  fill: none;
+  stroke: var(--c-warning, #ffcc00);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+
+g.graph-node[data-change="file"][data-change-status="added"] > .change-ring {
+  stroke: var(--c-success, #00ff41);
+}
+
+g.graph-node[data-change="file"][data-change-status="removed"] > .change-ring {
+  stroke: var(--c-error, #ff3333);
+  stroke-dasharray: 6 4;
+}
+
+g.graph-node[data-change="folder"] > .change-ring {
+  stroke-dasharray: 2 4;
+}
+
+g.graph-node[data-change="symbol"] > .change-ring {
+  stroke: var(--c-accent, #00d4ff);
+  stroke-width: 2px;
+  stroke-dasharray: 8 3 2 3;
+}
+
+/* While a change is shown, what it does not touch steps back. */
+[data-change-on] g.graph-node:not([data-change]) {
+  opacity: 0.28;
+}
+
+[data-change-on] line.stream-edge {
+  opacity: 0.35;
+}

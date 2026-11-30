@@ -66,6 +66,7 @@ ESTATE_SERVICES = (
     "codecarto/services/coverage_service.py",
     "codecarto/services/surface_service.py",
     "codecarto/services/queue_service.py",
+    "codecarto/services/change_service.py",
     "codecarto/services/tool_service.py",
     # Relays one design to the harness and keeps none.
     "codecarto/services/compose_service.py",

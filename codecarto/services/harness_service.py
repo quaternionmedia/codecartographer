@@ -50,6 +50,14 @@ STATE_OF = {
 RUN_FIELDS = ("id", "tool_name", "status", "created_at", "duration_ms", "error")
 ASK_FIELDS = ("id", "prompt", "status", "request_type", "options", "created_at",
               "expires_at")
+SAID = ("address", "summary", "changes", "standing", "options_mean")
+"""What a question's context says of itself in words, each handed to a panel as
+given when it is a string: where the thing asked about is, what it is, what
+it changes, where it stands, and what each answer does."""
+
+SAID_LENGTH = 700
+"""Characters of each of those a panel is handed."""
+
 INSTRUCTION_FIELDS = ("id", "text", "project", "status", "source", "runtime",
                       "updated_at", "outcome_text", "exit_code")
 
@@ -87,12 +95,16 @@ def listing(reach: Reach, key: str, fields: tuple[str, ...],
 
 
 def _ask_row(row: dict[str, Any]) -> dict[str, Any]:
-    """A question, with the three things its context says an act is for."""
+    """A question, with the three things its context says an act is for and
+    what it says of itself in words."""
     context = row.get("context") if isinstance(row.get("context"), dict) else {}
     shown = {name: row.get(name) for name in ASK_FIELDS}
     shown["project"] = context.get("project")
     shown["instruction_id"] = context.get("instruction_id")
     shown["spend"] = context.get("spend")
+    for name in SAID:
+        said = context.get(name)
+        shown[name] = said[:SAID_LENGTH] if isinstance(said, str) and said else None
     return shown
 
 

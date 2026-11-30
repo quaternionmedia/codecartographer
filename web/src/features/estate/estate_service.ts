@@ -148,6 +148,11 @@ export class EstateService {
     return read(get, `${harnessUrl}/surfaces/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
   }
 
+  /** What the pull request at an address is and changes, read from its host by the server. */
+  public static change(harnessUrl: string, address: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/change?address=${encodeURIComponent(address)}`);
+  }
+
   /** The questions the harness holds, counted, with the mark of the list. */
   public static queue(harnessUrl: string): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/queue`);

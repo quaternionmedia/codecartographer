@@ -302,6 +302,42 @@ on. Answers are read one question at a time up to a number the caveat under
 the drawing states when it is passed; an answered question beyond it is
 drawn as answered with the answer not read.
 
+A question's row says what the question is about when its context does: a
+summary of the thing asked about, what it changes, where it stands, and what
+each answer does, each as the context words it. A row whose context gives an
+address links to it.
+
+When that address is a pull request on GitHub the row has *open what it
+changes*. One press reads the pull request from GitHub and writes into the
+row what it is: what its description says before its first heading, the
+lines added and removed, the branch it is from and the one it is against,
+whether GitHub says it can be merged, and each file it changes with the
+symbols its patch names. The same press draws the pull request's repository
+in the Graph panel, through the path *Fetch* takes, and marks what the pull
+request changes on it:
+
+- a changed file carries a ring on its own node, plain for a modified file,
+  in another colour for an added one and dashed for a removed one;
+- a changed file the drawing has no node for is drawn beside the nearest
+  folder drawn above it and ringed the same way, which is every file the pull
+  request adds and every file of a kind the parser does not read;
+- a symbol carries a thinner broken ring when the file's patch names it, in
+  the heading of a hunk or on a changed line that opens one;
+- everything the pull request does not touch is faded, and the canvas frames
+  what is marked.
+
+The row then says how much of the change the canvas shows. The marks stay
+until another change is opened, and a repository drawn some other way while
+a change is open is marked where it holds the same files.
+
+What it cannot do: the drawing is the repository's default branch, so a pull
+request against another branch is marked on files as that branch may not
+have them. A change inside a symbol whose opening line the patch does not
+show marks the file and not the symbol. The marks arrive when the drawing is
+done, and a repository too large to draw in full is marked only where it was
+drawn. The first hundred changed files are read, and the row says how many
+were not.
+
 Under *Questions for a person* a person types the name answers are given
 under, once, and presses an option on a question's row; a question that
 lists no options takes a typed answer. One press answers one question. The

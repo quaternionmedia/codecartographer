@@ -52,6 +52,13 @@ it:
   surface calls and this window does not; each surface saying what it
   calls, in place of the table this window keeps of it; and what a surface
   shows that is not the harness's, which that drawing does not hold.
+- **A question opens what it is about.** A question whose context gives a
+  pull request's address opens that repository with what the pull request
+  changes marked on it ([its section](../ui.md#harness)). What is left is the
+  drawing of the pull request's own branch in place of the default one; a
+  symbol placed by the lines changed, where the parser gives lines; the same
+  opening from a node of the queue's drawing; and an address that is
+  something other than a pull request.
 - **The queue as a drawing.** The Harness panel draws the questions the
   harness holds, each from its project to what became of it, and draws them
   again as answers land ([its section](../ui.md#harness)). What is left is a
