@@ -163,22 +163,28 @@ def unplaced(runs: list[dict[str, Any]], instructions: list[dict[str, Any]],
 
 
 def read(base: str | None = None) -> dict[str, Any]:
-    """Everything the panel shows, from three reads of the harness.
+    """Everything the panel shows, from four reads of the harness.
 
-    When the first read finds nothing answering, the other two are not made
+    When the first read finds nothing answering, the others are not made
     and the answer is that one problem. Otherwise each list carries its own
     problem, so a harness that lists its runs and not its instructions shows
     the runs.
+
+    A question is waiting when the harness lists it as waiting: one past
+    its expiry is listed, and gives its project a state, as expired, though
+    the status the harness stored for it still says pending. When the list
+    of waiting questions is not read, the rows are as the harness gave them.
     """
     runs = qmcp_client.invocations(ASKED, base)
     if not runs.ok and runs.status is None:
         return {"unreachable": True, "problem": runs.problem,
                 "remedy": runs.remedy, "where": runs.where}
+    listed = qmcp_client.waiting(ASKED, base)
     asks = qmcp_client.queue(ASKED, base)
     instructions = qmcp_client.instructions(ASKED, base)
 
     run_rows = _rows(runs, "invocations") if runs.ok else []
-    ask_rows = _rows(asks, "requests") if asks.ok else []
+    ask_rows = qmcp_client.as_listed(_rows(asks, "requests"), listed) if asks.ok else []
     instruction_rows = _rows(instructions, "instructions") if instructions.ok else []
 
     queue = listing(asks, "requests", ASK_FIELDS)

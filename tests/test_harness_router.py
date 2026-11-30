@@ -47,7 +47,9 @@ def _ask(n: int, project: str | None, status: str = "pending") -> dict:
 class Harness:
     """A harness that answers three lists and records what it was asked."""
 
-    def __init__(self, runs=(), asks=(), instructions=(), refuse=()):
+    def __init__(self, runs=(), asks=(), instructions=(), refuse=(), lapsed=(),
+                 refuse_waiting=False):
+        self.lapsed, self.refuse_waiting = set(lapsed), refuse_waiting
         self.lists = {"/v1/invocations": ("invocations", list(runs)),
                       "/v1/human/requests": ("requests", list(asks)),
                       "/v1/instructions": ("instructions", list(instructions))}
@@ -64,6 +66,11 @@ class Harness:
                          problem=f"the harness is running and has no {route}",
                          remedy=remedy_404 or "")
         key, rows = self.lists[route]
+        if "status=pending" in query:
+            if self.refuse_waiting:
+                return Reach(False, where, status=500, problem="the harness answered 500")
+            rows = [row for row in rows
+                    if row["status"] == "pending" and row["id"] not in self.lapsed]
         limit = int(query.split("limit=")[1]) if "limit=" in query else len(rows)
         return Reach(True, where, {key: rows[:limit], "count": len(rows[:limit])},
                      status=200)
@@ -218,7 +225,7 @@ def test_the_route_only_reads_the_harness(monkeypatch):
     from codecarto.main import app
 
     assert TestClient(app).get("/harness/data").status_code == 200
-    assert len(seen) == 3, seen
+    assert len(seen) == 4, seen
     assert all(method == "GET" and data is None for method, data, _ in seen), seen
 
 
@@ -264,3 +271,26 @@ def test_a_waiting_question_older_than_the_rows_shown_is_still_listed(monkeypatc
     assert queue["rows"][0]["id"] == "ask-0" and queue["rows"][0]["status"] == "pending"
     assert queue["shown"] == harness_service.SHOWN and queue["more"] == 4
     assert [row["status"] for row in queue["rows"][1:]] == ["responded"] * (harness_service.SHOWN - 1)
+
+
+def test_a_question_past_its_expiry_is_listed_as_expired_under_the_waiting_ones(monkeypatch):
+    """Mutations: list the rows with the statuses the harness stored -- the
+    dead question leads the list as pending and the panel offers its answers;
+    leave the states on the stored statuses -- its project is shown active."""
+    found = _read(monkeypatch, Harness(lapsed={"ask-1"}, asks=[
+        {**_asked(3, "responded", "2026-01-01T00:00:03"), "context": {"project": "gamma"}},
+        {**_asked(2, "pending", "2026-01-01T00:00:02"), "context": {"project": "beta"}},
+        {**_asked(1, "pending", "2026-01-01T00:00:01"), "context": {"project": "alpha"}},
+    ]))
+    assert [(row["id"], row["status"]) for row in found["queue"]["rows"]] == [
+        ("ask-2", "pending"), ("ask-3", "responded"), ("ask-1", "expired")]
+    assert [state["project"] for state in found["states"]] == ["beta"]
+
+
+def test_the_list_of_waiting_questions_not_read_leaves_the_rows_as_the_harness_gave_them(monkeypatch):
+    """Mutation: treat an unread list as an empty one -- every waiting
+    question is listed as expired and none can be answered."""
+    found = _read(monkeypatch, Harness(refuse_waiting=True, asks=[
+        _asked(2, "pending", "2026-01-01T00:00:02"), _asked(1, "responded", "2026-01-01T00:00:01")]))
+    assert [(row["id"], row["status"]) for row in found["queue"]["rows"]] == [
+        ("ask-2", "pending"), ("ask-1", "responded")]

@@ -264,7 +264,9 @@ person*, *On the canvas*, *Instructions*, *Tool runs* and the tools the
 harness offers. *Questions for a person* lists the questions still waiting
 first, the oldest at the top, and the answered and expired ones under them
 in the harness's order, so the row a person answers next is the first row
-and a waiting question is not cut off behind answered ones. *On the canvas*
+and a waiting question is not cut off behind answered ones. A question past
+its expiry is listed as expired, with no answer offered and no state given
+to its project, though the harness's own row for it still says `pending`. *On the canvas*
 lists each project the harness gave a run state, with the row that gave
 it; a box whose address names that project carries a ring in the state's
 colour and line, and a project no drawn box names says so here. Each list
