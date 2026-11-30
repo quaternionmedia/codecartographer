@@ -66,7 +66,7 @@ test('a file with no node is marked on the nearest folder drawn above it, and th
   // marked; keep the first file alone -- the folder holds one; sum nothing.
   const joined = joinChange(
     change(file('.github/workflows/black.yml', 'modified', [], 10, 1), file('.github/workflows/ruff.yml', 'modified', [], 9, 1),
-      file('docs/deep/new.md', 'added', [], 3, 0)),
+      file('notes/deep/new.txt', 'added', [], 3, 0)),
     DRAWN, EDGES,
   );
   const folder = joined.byNode['dir::org/alpha/.github/workflows'];
@@ -74,7 +74,7 @@ test('a file with no node is marked on the nearest folder drawn above it, and th
   assert.deepEqual(folder.paths, ['.github/workflows/black.yml', '.github/workflows/ruff.yml']);
   assert.deepEqual([folder.additions, folder.deletions], [19, 2]);
   assert.match(folder.says, /^holds 2 changed files this drawing has no node for: /);
-  assert.equal(joined.byNode['dir::org/alpha'].says, 'holds 1 changed file this drawing has no node for: docs/deep/new.md');
+  assert.equal(joined.byNode['dir::org/alpha'].says, 'holds 1 changed file this drawing has no node for: notes/deep/new.txt');
   assert.deepEqual(joined.counts, { files: 0, folders: 2, symbols: 0 });
 });
 
@@ -113,14 +113,14 @@ test('a node is planned for each changed file with a folder drawn and no node, b
   // id; name it by its whole path under a folder that already says where it
   // is; plan past the most asked for; plan one with nothing drawn above it.
   const planned = planNodes(
-    change(file('src/gate.py'), file('.github/workflows/black.yml'), file('docs/deep/new.md', 'added'), file('old.db', 'removed')),
+    change(file('src/gate.py'), file('.github/workflows/black.yml'), file('notes/deep/new.txt', 'added'), file('old.db', 'removed')),
     DRAWN, 10,
   );
   assert.deepEqual(planned, [
     { id: 'file::org/alpha/.github/workflows/black.yml', label: 'black.yml', parent: 'dir::org/alpha/.github/workflows',
       path: '.github/workflows/black.yml', status: 'modified' },
-    { id: 'file::org/alpha/docs/deep/new.md', label: 'docs/deep/new.md', parent: 'dir::org/alpha',
-      path: 'docs/deep/new.md', status: 'added' },
+    { id: 'file::org/alpha/notes/deep/new.txt', label: 'notes/deep/new.txt', parent: 'dir::org/alpha',
+      path: 'notes/deep/new.txt', status: 'added' },
     { id: 'file::org/alpha/old.db', label: 'old.db', parent: 'dir::org/alpha', path: 'old.db', status: 'removed' },
   ]);
   assert.equal(planNodes(change(file('a.yml'), file('b.yml'), file('c.yml')), DRAWN, 2).length, 2);

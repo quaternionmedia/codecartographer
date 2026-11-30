@@ -46,7 +46,7 @@ PULL = {
 }
 FILES = [
     {"filename": "src/gate.py", "status": "modified", "additions": 9, "deletions": 1, "patch": PATCH},
-    {"filename": "docs/new.md", "status": "added", "additions": 3, "deletions": 0, "patch": "@@ -0,0 +1,3 @@\n+# New\n"},
+    {"filename": "notes/new.txt", "status": "added", "additions": 3, "deletions": 0, "patch": "@@ -0,0 +1,3 @@\n+# New\n"},
     {"filename": "old.db", "status": "removed", "additions": 0, "deletions": 2},
     {"status": "modified"},
 ]
@@ -147,7 +147,7 @@ def test_each_file_is_listed_with_its_status_and_the_symbols_its_patch_names(mon
     assert results["files"] == [
         {"path": "src/gate.py", "status": "modified", "additions": 9, "deletions": 1, "previous": "",
          "symbols": ["request_for", "Gate", "listed", "oldOne"]},
-        {"path": "docs/new.md", "status": "added", "additions": 3, "deletions": 0, "previous": "", "symbols": []},
+        {"path": "notes/new.txt", "status": "added", "additions": 3, "deletions": 0, "previous": "", "symbols": []},
         {"path": "old.db", "status": "removed", "additions": 0, "deletions": 2, "previous": "", "symbols": []},
     ]
     assert results["files_more"] == 1
