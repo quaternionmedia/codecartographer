@@ -259,12 +259,17 @@ drawn dashed.
 Id `harness-panel`. Opens from the `+` menu.
 
 What the harness is running and asking, read again every few seconds while
-the panel is open. *On the canvas* lists each project the harness gave a run
-state, with the row that gave it; a box whose address names that project
-carries a ring in the state's colour and line, and a project no drawn box
-names says so here. *Questions for a person*, *Instructions* and *Tool runs*
-list the harness's rows
-and say how many more it holds. Closing the panel clears the marks.
+the panel is open. From the top: *The queue, drawn*, *Questions for a
+person*, *On the canvas*, *Instructions*, *Tool runs* and the tools the
+harness offers. *Questions for a person* lists the questions still waiting
+first, the oldest at the top, and the answered and expired ones under them
+in the harness's order, so the row a person answers next is the first row
+and a waiting question is not cut off behind answered ones. *On the canvas*
+lists each project the harness gave a run state, with the row that gave
+it; a box whose address names that project carries a ring in the state's
+colour and line, and a project no drawn box names says so here. Each list
+says how many more rows the harness holds. Closing the panel clears the
+marks.
 
 *The queue, drawn* counts the questions the harness holds by what became
 of each, and *draw the queue* draws them in the Graph panel. Left to right:

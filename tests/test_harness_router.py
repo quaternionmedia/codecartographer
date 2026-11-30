@@ -233,3 +233,34 @@ class _Answer(io.BytesIO):
 
     def __exit__(self, *exc):
         return False
+
+
+def _asked(n: int, status: str, created: str) -> dict:
+    return {**_ask(n, None, status), "created_at": created}
+
+
+def test_the_questions_waiting_come_first_oldest_first_then_the_rest_as_given(monkeypatch):
+    """Mutations: list the questions as the harness gave them -- an answered
+    one leads; put the newest waiting first -- `ask-4` leads; sort the rest
+    too -- the expired one moves above the answered."""
+    found = _read(monkeypatch, Harness(asks=[
+        _asked(5, "responded", "2026-01-01T00:00:05"),
+        _asked(4, "pending", "2026-01-01T00:00:04"),
+        _asked(3, "responded", "2026-01-01T00:00:03"),
+        _asked(2, "pending", "2026-01-01T00:00:02"),
+        _asked(1, "expired", "2026-01-01T00:00:01"),
+    ]))
+    assert [row["id"] for row in found["queue"]["rows"]] == ["ask-2", "ask-4", "ask-5", "ask-3", "ask-1"]
+    assert found["queue"]["shown"] == 5 and found["queue"]["more"] == 0
+
+
+def test_a_waiting_question_older_than_the_rows_shown_is_still_listed(monkeypatch):
+    """Mutation: cut to the rows shown before ordering them -- the waiting
+    question is counted among the rows held back and cannot be answered."""
+    newer = [_asked(n, "responded", f"2026-01-02T00:00:{n:02d}")
+             for n in range(harness_service.SHOWN + 3, 0, -1)]
+    found = _read(monkeypatch, Harness(asks=[*newer, _asked(0, "pending", "2026-01-01T00:00:00")]))
+    queue = found["queue"]
+    assert queue["rows"][0]["id"] == "ask-0" and queue["rows"][0]["status"] == "pending"
+    assert queue["shown"] == harness_service.SHOWN and queue["more"] == 4
+    assert [row["status"] for row in queue["rows"][1:]] == ["responded"] * (harness_service.SHOWN - 1)

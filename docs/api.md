@@ -1064,7 +1064,9 @@ only with the payload both were handed.
 What the harness is running and asking. `runs`, `queue` and `instructions`
 each carry `rows`, `shown`, `more` and `more_is_floor`: the rows a panel
 shows, how many the harness returned beyond them, and whether the harness
-may hold others still. A list the harness would not serve carries its own
+may hold others still. The `queue` rows are the questions still waiting,
+oldest first, and then the rest in the harness's order, put in that order
+before the rows are cut. A list the harness would not serve carries its own
 `problem`, `remedy` and `where` and no rows. `states` holds one entry per
 project an instruction or a pending question names, with `state` (`idle`,
 `active`, `success` or `failed`) and `because`, the row that gave it.

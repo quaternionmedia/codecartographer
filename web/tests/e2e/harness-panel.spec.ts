@@ -578,3 +578,22 @@ test('where an answer is not taken, the panel says where one is given and offers
   await expect(queue.locator('button, input')).toHaveCount(0);
   expect(posted.length).toBe(0);
 });
+
+
+test('the questions stand under the queue\'s controls, and the canvas\'s states under the questions', async ({ page }) => {
+  // Mutation: draw the states above the questions -- a person who opens the
+  // panel to answer finds the name field and the rows below the fold.
+  await page.route('**/harness/data*', (route) => route.fulfill(envelope(reading('active'))));
+  await page.route('**/harness/tools*', (route) => route.fulfill(envelope(TOOLS)));
+  await stubAnswer(page, ANSWERED_HERE, {}, []);
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await openPanel(page, /^Harness$/, '.gl-panel--harness');
+
+  const panel = page.locator('.gl-panel--harness');
+  await expect(panel.locator('.harness__answer-name')).toHaveCount(1, { timeout: SETTLED });
+  await expect(panel.locator('.harness__tool')).toHaveCount(2, { timeout: SETTLED });
+  const order = await panel.locator('[data-harness-list]').evaluateAll(
+    (sections) => sections.map((section) => section.getAttribute('data-harness-list')));
+  expect(order).toEqual(['queue-drawing', 'queue', 'states', 'instructions', 'runs', 'tools']);
+});
