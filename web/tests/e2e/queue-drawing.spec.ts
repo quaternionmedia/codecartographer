@@ -25,7 +25,7 @@ const WAITING = 'tests/e2e/fixtures/queue-graph.json';
 const ANSWERED = 'tests/e2e/fixtures/queue-graph-answered.json';
 
 const markOf = (path: string): string =>
-  (JSON.parse(readFileSync(path, 'utf-8')) as { results: { metadata: { mark: string } } }).results.metadata.mark;
+  (JSON.parse(readFileSync(path, 'utf8')) as { results: { metadata: { mark: string } } }).results.metadata.mark;
 
 const listing = () => ({
   rows: [], shown: 0, more: 0, more_is_floor: false, problem: '', remedy: '', where: 'http://harness',
