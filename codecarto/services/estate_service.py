@@ -215,7 +215,7 @@ SEAMS: tuple[Seam, ...] = (
                  "/harness/gjgf", "/harness/threads", "/harness/thread", "/harness/thread/deltas", "/harness/tools",
                  "/harness/thread/gjgf", "/harness/coverage",
                  "/harness/coverage/gjgf", "/harness/surfaces",
-                 "/harness/surfaces/gjgf"),
+                 "/harness/surfaces/gjgf", "/harness/queue", "/harness/queue/gjgf"),
          panel="topology-panel"),
     Seam("plane", "what the harness declares each shape of work is and needs",
          probe_plane,

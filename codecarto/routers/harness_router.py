@@ -23,6 +23,11 @@
 - `/harness/surfaces/gjgf` -- those surfaces and routes as `GraphData`, a
   route a surface calls and this window does not drawn as a row that stops.
 
+- `/harness/queue` -- the questions the harness holds for a person, counted
+  by what became of each, with a mark that changes when the list does.
+- `/harness/queue/gjgf` -- those questions as `GraphData`: a row for each,
+  from its project to what became of it.
+
 - `GET /harness/instructions` -- whether this window relays an instruction
   for the request asking, and where one is given when it does not.
 - `POST /harness/instructions` -- one instruction a person typed, relayed to
@@ -56,7 +61,7 @@ from codecarto.models.plot_data import PlotOptions
 from codecarto.services import (answer_service, coverage_service, estate_service, harness_service,
                                 surface_service,
                                 instruct_service, interaction_graph, interaction_service,
-                                thread_service, tool_service)
+                                queue_service, thread_service, tool_service)
 from codecarto.util.utilities import generate_return
 
 HarnessRouter = APIRouter()
@@ -299,4 +304,43 @@ def harness_surfaces_gjgf(
     return generate_return(results={
         "graph": graph,
         "metadata": surface_service.metadata(document, options),
+    })
+
+
+@HarnessRouter.get("/queue")
+def harness_queue() -> dict[str, Any]:
+    """The questions the harness holds, counted, with a mark of the list.
+
+    A plain `def`, so the one read of the harness runs in the threadpool. No
+    answer is read for it.
+    """
+    rows = queue_service.gather(answers=False)
+    if not rows.reach.ok:
+        return generate_return(results=rows.problem())
+    return generate_return(results=queue_service.summary(rows))
+
+
+@HarnessRouter.get("/queue/gjgf")
+def harness_queue_gjgf(
+    layout: str = Query(queue_service.LAYOUT),
+    palette_id: str = Query("0"),
+) -> dict[str, Any]:
+    """Those questions as `GraphData`: a project, a question, what became of it.
+
+    A layout nobody registered is `unreadable` with the registered ones
+    named, as on every estate route.
+    """
+    rows = queue_service.gather()
+    if not rows.reach.ok:
+        return generate_return(results=rows.problem())
+    options = PlotOptions(layout=layout, palette_id=palette_id, type="d3")
+    made = queue_service.picture(rows)
+    try:
+        graph = queue_service.as_gjgf(rows, made, options)
+    except ValueError as error:
+        return generate_return(results=estate_service.unknown_layout(
+            error, f"/harness/queue/gjgf?layout={layout}"))
+    return generate_return(results={
+        "graph": graph,
+        "metadata": queue_service.metadata(rows, options),
     })

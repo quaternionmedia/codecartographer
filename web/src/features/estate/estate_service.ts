@@ -148,6 +148,16 @@ export class EstateService {
     return read(get, `${harnessUrl}/surfaces/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
   }
 
+  /** The questions the harness holds, counted, with the mark of the list. */
+  public static queue(harnessUrl: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/queue`);
+  }
+
+  /** Those questions as a graph, laid out by the server. */
+  public static queueGraph(harnessUrl: string, layout?: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/queue/gjgf${layout ? `?layout=${encodeURIComponent(layout)}` : ''}`);
+  }
+
   /** One conversation's counts and newest turns. */
   public static thread(harnessUrl: string, chosen: Chosen): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/thread${threadQuery(chosen)}`);

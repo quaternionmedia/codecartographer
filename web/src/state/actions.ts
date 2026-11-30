@@ -660,6 +660,17 @@ export class PlotActions {
   }
 
   /**
+   * The questions the harness holds as a graph, on the canvas, by `layout` or
+   * the one Graph Settings holds. Resolves whether it drew (`_draw`). With
+   * `keep`, the graph on the canvas stays until the new one arrives.
+   */
+  async drawQueue(layout?: string, keep = false): Promise<boolean> {
+    if (!keep) this.stateController.clear();
+    const found = await EstateService.queueGraph(this.stateController.api.harness, layout ?? this._layout());
+    return this._draw(found, 'queueProblem');
+  }
+
+  /**
    * One conversation's turns as a graph, on the canvas, by `layout` or the
    * one Graph Settings holds. Resolves whether it drew (`_draw`). With
    * `keep`, the graph on the canvas stays until the new one arrives.
@@ -829,7 +840,7 @@ export class PlotActions {
   private _draw(
     found: SeamOutcome,
     problemField: 'capabilitiesProblem' | 'overviewProblem' | 'showProblem' | 'interactionsProblem'
-      | 'designerProblem' | 'composeProblem' | 'threadProblem' | 'coverageProblem',
+      | 'designerProblem' | 'composeProblem' | 'threadProblem' | 'coverageProblem' | 'queueProblem',
   ): boolean {
     const patch: Record<string, unknown> = {};
     if (isProblem(found)) {

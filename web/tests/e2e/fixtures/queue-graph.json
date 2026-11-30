@@ -1,0 +1,225 @@
+{
+  "message": "Success",
+  "results": {
+    "graph": {
+      "directed": true,
+      "edges": [
+        {
+          "label": "asks",
+          "metadata": {
+            "color": "#6db2ff",
+            "hover": "alpha asks pull request #1 is open: Change 1",
+            "kind": "asks",
+            "style": "solid",
+            "title": "alpha asks pull request #1 is open: Change 1"
+          },
+          "source": "project:alpha",
+          "target": "question:a-1"
+        },
+        {
+          "label": "asks",
+          "metadata": {
+            "color": "#6db2ff",
+            "hover": "alpha asks pull request #2 is open: Change 2",
+            "kind": "asks",
+            "style": "solid",
+            "title": "alpha asks pull request #2 is open: Change 2"
+          },
+          "source": "project:alpha",
+          "target": "question:a-2"
+        },
+        {
+          "label": "waiting",
+          "metadata": {
+            "color": "#e0c069",
+            "hover": "Waiting on you? alpha: pull request #1 is open: Change 1. https://host.invalid/org/alpha/pull/1 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "style": "solid",
+            "title": "Waiting on you? alpha: pull request #1 is open: Change 1. https://host.invalid/org/alpha/pull/1 \u2014 waiting on a person until 2026-01-02T00:00:00Z"
+          },
+          "source": "question:a-1",
+          "target": "outcome:waiting"
+        },
+        {
+          "label": "waiting",
+          "metadata": {
+            "color": "#e0c069",
+            "hover": "Waiting on you? alpha: pull request #2 is open: Change 2. https://host.invalid/org/alpha/pull/2 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "style": "solid",
+            "title": "Waiting on you? alpha: pull request #2 is open: Change 2. https://host.invalid/org/alpha/pull/2 \u2014 waiting on a person until 2026-01-02T00:00:00Z"
+          },
+          "source": "question:a-2",
+          "target": "outcome:waiting"
+        },
+        {
+          "label": "asks",
+          "metadata": {
+            "color": "#6db2ff",
+            "hover": "beta asks pull request #7 is open: Change 7",
+            "kind": "asks",
+            "style": "solid",
+            "title": "beta asks pull request #7 is open: Change 7"
+          },
+          "source": "project:beta",
+          "target": "question:b-1"
+        },
+        {
+          "label": "waiting",
+          "metadata": {
+            "color": "#e0c069",
+            "hover": "Waiting on you? beta: pull request #7 is open: Change 7. https://host.invalid/org/beta/pull/7 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "style": "solid",
+            "title": "Waiting on you? beta: pull request #7 is open: Change 7. https://host.invalid/org/beta/pull/7 \u2014 waiting on a person until 2026-01-02T00:00:00Z"
+          },
+          "source": "question:b-1",
+          "target": "outcome:waiting"
+        }
+      ],
+      "metadata": {
+        "dense": true,
+        "kind": "queue",
+        "source": "http://harness/v1/human/requests?limit=500"
+      },
+      "nodes": {
+        "outcome:waiting": {
+          "label": "waiting on a person",
+          "metadata": {
+            "base": "topology.output",
+            "click": "<p>questions no person has answered</p>",
+            "color": "#b39ddb",
+            "column": "answerer",
+            "hover": "questions no person has answered",
+            "kind": "outcome",
+            "label_at": "right",
+            "rank": 0,
+            "shape": "circle",
+            "size": 40.0,
+            "type": "Output",
+            "x": 610.0,
+            "y": 36.0
+          }
+        },
+        "project:alpha": {
+          "label": "alpha",
+          "metadata": {
+            "address": "org/alpha",
+            "base": "topology.store",
+            "click": "<p>alpha \u2014 2 question(s)</p>",
+            "color": "#5ac8b0",
+            "column": "who",
+            "hover": "alpha \u2014 2 question(s)",
+            "kind": "project",
+            "label_at": "left",
+            "rank": 0,
+            "shape": "rectangle",
+            "size": 35.0,
+            "type": "Store",
+            "x": 0.0,
+            "y": 18.0
+          }
+        },
+        "project:beta": {
+          "label": "beta",
+          "metadata": {
+            "address": "org/beta",
+            "base": "topology.store",
+            "click": "<p>beta \u2014 1 question(s)</p>",
+            "color": "#5ac8b0",
+            "column": "who",
+            "hover": "beta \u2014 1 question(s)",
+            "kind": "project",
+            "label_at": "left",
+            "rank": 0,
+            "shape": "rectangle",
+            "size": 35.0,
+            "type": "Store",
+            "x": 0.0,
+            "y": 72.0
+          }
+        },
+        "question:a-1": {
+          "label": "pull request #1 is open: Change 1",
+          "metadata": {
+            "base": "topology.gate",
+            "click": "<p>Waiting on you? alpha: pull request #1 is open: Change 1. https://host.invalid/org/alpha/pull/1 \u2014 waiting on a person until 2026-01-02T00:00:00Z</p><p><a href=\"https://host.invalid/org/alpha/pull/1\" target=\"_blank\" rel=\"noopener\">https://host.invalid/org/alpha/pull/1</a></p>",
+            "color": "#e0c069",
+            "column": "question",
+            "hover": "Waiting on you? alpha: pull request #1 is open: Change 1. https://host.invalid/org/alpha/pull/1 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "label_at": "above",
+            "rank": 0,
+            "shape": "hexagon",
+            "size": 35.0,
+            "type": "Gate",
+            "x": 470.0,
+            "y": 0.0
+          }
+        },
+        "question:a-2": {
+          "label": "pull request #2 is open: Change 2",
+          "metadata": {
+            "base": "topology.gate",
+            "click": "<p>Waiting on you? alpha: pull request #2 is open: Change 2. https://host.invalid/org/alpha/pull/2 \u2014 waiting on a person until 2026-01-02T00:00:00Z</p><p><a href=\"https://host.invalid/org/alpha/pull/2\" target=\"_blank\" rel=\"noopener\">https://host.invalid/org/alpha/pull/2</a></p>",
+            "color": "#e0c069",
+            "column": "question",
+            "hover": "Waiting on you? alpha: pull request #2 is open: Change 2. https://host.invalid/org/alpha/pull/2 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "label_at": "above",
+            "rank": 0,
+            "shape": "hexagon",
+            "size": 35.0,
+            "type": "Gate",
+            "x": 470.0,
+            "y": 36.0
+          }
+        },
+        "question:b-1": {
+          "label": "pull request #7 is open: Change 7",
+          "metadata": {
+            "base": "topology.gate",
+            "click": "<p>Waiting on you? beta: pull request #7 is open: Change 7. https://host.invalid/org/beta/pull/7 \u2014 waiting on a person until 2026-01-02T00:00:00Z</p><p><a href=\"https://host.invalid/org/beta/pull/7\" target=\"_blank\" rel=\"noopener\">https://host.invalid/org/beta/pull/7</a></p>",
+            "color": "#e0c069",
+            "column": "question",
+            "hover": "Waiting on you? beta: pull request #7 is open: Change 7. https://host.invalid/org/beta/pull/7 \u2014 waiting on a person until 2026-01-02T00:00:00Z",
+            "kind": "waiting",
+            "label_at": "above",
+            "rank": 0,
+            "shape": "hexagon",
+            "size": 35.0,
+            "type": "Gate",
+            "x": 470.0,
+            "y": 72.0
+          }
+        }
+      }
+    },
+    "metadata": {
+      "answers": {
+        "limit": 200,
+        "read": 0,
+        "unread": 0
+      },
+      "caveat": "Read left to right: the project a question is about, the question, what became of it. A question is under the project its context names, or the repository its address is in. An answer's colour is where it stands among the question's own options: the first, the second, any other. The drawing is of one reading of the harness and does not follow it.",
+      "counts": {
+        "answered": 0,
+        "expired": 0,
+        "other": 0,
+        "projects": 2,
+        "questions": 3,
+        "unnamed": 0,
+        "waiting": 3
+      },
+      "kind": "queue",
+      "layout": "Reading Order",
+      "mark": "64b88734e081c44c",
+      "may_hold_more": false,
+      "names": true,
+      "palette_id": "0",
+      "source": "http://harness/v1/human/requests?limit=500",
+      "type": "d3"
+    }
+  },
+  "status": 200
+}
