@@ -28,6 +28,10 @@
 - `/harness/queue/gjgf` -- those questions as `GraphData`: a row for each,
   from its project to what became of it.
 
+- `/harness/change` -- what the pull request a question's address names is
+  and changes, read from GitHub: its title and description, where it stands,
+  and each file it changes with the symbols its patch names.
+
 - `GET /harness/instructions` -- whether this window relays an instruction
   for the request asking, and where one is given when it does not.
 - `POST /harness/instructions` -- one instruction a person typed, relayed to
@@ -58,7 +62,8 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from codecarto.models.plot_data import PlotOptions
-from codecarto.services import (answer_service, coverage_service, estate_service, harness_service,
+from codecarto.services import (answer_service, change_service, coverage_service, estate_service,
+                                harness_service,
                                 surface_service,
                                 instruct_service, interaction_graph, interaction_service,
                                 queue_service, thread_service, tool_service)
@@ -344,3 +349,14 @@ def harness_queue_gjgf(
         "graph": graph,
         "metadata": queue_service.metadata(rows, options),
     })
+
+
+@HarnessRouter.get("/change")
+def harness_change(address: str = Query("")) -> dict[str, Any]:
+    """What the pull request a question's address names is and changes.
+
+    A plain `def`, so the two reads of GitHub run in the threadpool. An address
+    that is not a pull request, and a pull request GitHub would not give, are
+    each `unreadable` with the reason.
+    """
+    return generate_return(results=change_service.read(address))

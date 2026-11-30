@@ -41,6 +41,8 @@ import m from 'mithril';
 import type { LayoutContext } from '../layout_context';
 import { answerable, answeredShown, isHeld, nameNeeded, optionsOf } from '../../features/estate/answer';
 import type { AnswerOutcome } from '../../features/estate/answer';
+import { changesShown, fileShown, isPull, marksShown, standingShown } from '../../features/estate/change';
+import type { ChangeDocument } from '../../features/estate/change';
 import { EstateService } from '../../features/estate/estate_service';
 import { recordedShown, sendable } from '../../features/estate/instruct';
 import type { InstructOutcome, InstructStanding } from '../../features/estate/instruct';
@@ -104,6 +106,10 @@ function toolRow(tool: ToolRow): m.Children {
  * and opened again in the dock still has it; a page loaded again has none.
  */
 let answeredBy = '';
+
+/** Files of a change listed on a question's row, and symbols named beside each. */
+const CHANGE_FILES = 12;
+const CHANGE_SYMBOLS = 6;
 
 export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -210,6 +216,87 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
       // Only when the canvas holds the queue's graph: its caveat, and the harness it was read from.
       m(Provenance, { metadata: held, prefix: 'queue-graph', kind: QUEUE }),
     ]);
+  };
+
+  /** What each question's pull request is and changes, once asked for, by question id. */
+  const changes = new Map<string, ChangeDocument>();
+  const changeProblems = new Map<string, SeamProblem>();
+  /** The question whose pull request is being read now, or null. */
+  let readingChange: string | null = null;
+
+  /** Read a question's pull request from its host, and open what it changes on the canvas. */
+  const openChange = (id: string, address: string) => {
+    if (readingChange !== null) return;
+    readingChange = id;
+    void EstateService.change(ctx.appState.api.harness, address).then((found) => {
+      readingChange = null;
+      if (isProblem(found)) {
+        changeProblems.set(id, found.problem);
+        changes.delete(id);
+      } else {
+        const change = found.document as unknown as ChangeDocument;
+        changeProblems.delete(id);
+        changes.set(id, change);
+        ctx.openChange(change);
+      }
+      m.redraw();
+    });
+  };
+
+  /** What a question says of itself, and what was read of the pull request it is about. */
+  const substance = (found: Record<string, unknown>): m.Children => {
+    const id = text(found.id);
+    const address = text(found.address);
+    const change = changes.get(id);
+    const problem = changeProblems.get(id);
+    const onCanvas = change !== undefined && ctx.changeShown() === change;
+    return [
+      found.summary ? m('p.estate__detail.harness__ask-summary', text(found.summary)) : null,
+      found.changes ? m('p.estate__role.harness__ask-changes', text(found.changes)) : null,
+      found.standing ? m('p.estate__role.harness__ask-standing', text(found.standing)) : null,
+      change
+        ? m('div.harness__change', { 'data-change-of': id, 'data-on-canvas': onCanvas ? 'yes' : 'no' }, [
+            !found.summary && change.summary
+              ? m('p.estate__detail.harness__change-summary', change.summary) : null,
+            m('p.estate__role.harness__change-size', changesShown(change)),
+            m('p.estate__role.harness__change-standing', standingShown(change)),
+            m('ul.harness__change-files', change.files.slice(0, CHANGE_FILES).map((file) =>
+              m('li.harness__change-file', { 'data-path': file.path, 'data-status': file.status }, [
+                fileShown(file),
+                file.symbols.length ? ` — names ${file.symbols.slice(0, CHANGE_SYMBOLS).join(', ')}` : '',
+              ]))),
+            change.files.length > CHANGE_FILES || change.files_more > 0
+              ? m('p.estate-view__hint.harness__change-more',
+                  `${change.files.length - Math.min(change.files.length, CHANGE_FILES) + change.files_more} more files changed and not listed here`)
+              : null,
+            onCanvas
+              ? m('p.estate-view__hint.harness__change-marks', marksShown(ctx.changeJoined(), change))
+              : m('p.estate-view__hint.harness__change-marks', 'another change is on the canvas now'),
+            m('p.estate-view__hint.harness__change-caveat', change.caveat),
+          ])
+        : null,
+      problem
+        ? m(ProblemView, {
+            problem, prefix: 'harness-change',
+            note: 'Nothing was read of the pull request, and the canvas is as it was.',
+            onRetry: () => openChange(id, address),
+          })
+        : null,
+      isPull(address)
+        ? m('p.harness__ask-open', [
+            m('button.harness__open-change', {
+              type: 'button',
+              disabled: readingChange !== null,
+              onclick: () => openChange(id, address),
+            }, readingChange === id ? 'reading the pull request…' : change ? 'draw what it changes again' : 'open what it changes'),
+            ' ',
+            m('a.harness__ask-address', { href: address, target: '_blank', rel: 'noopener' }, 'the pull request on its host'),
+          ])
+        : address
+          ? m('p.harness__ask-open', m('a.harness__ask-address', { href: address, target: '_blank', rel: 'noopener' }, address))
+          : null,
+      found.options_mean ? m('p.estate-view__hint.harness__ask-means', text(found.options_mean)) : null,
+    ];
   };
 
   const readTools = () => {
@@ -407,6 +494,8 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
       .then(() => {
         if (ctx.appState.state.harnessReading) readAt = new Date();
         ctx.applyRunState();
+        // A drawing that finished since the last reading is marked now.
+        if (ctx.changeShown()) ctx.applyChange();
         m.redraw();
       })
       .catch(() => undefined);
@@ -474,6 +563,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
                     ? m('p.estate__detail', `options: ${found.options.map(text).join(', ')}`)
                     : null,
                   found.expires_at ? m('p.estate__where', `expires ${whenShown(found.expires_at)}`) : null,
+                  substance(found),
                   answerControls(found),
                 ]), 'the harness holds no questions', answerFoot(), answerHead()),
 

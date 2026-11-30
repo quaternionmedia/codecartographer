@@ -50,6 +50,9 @@ import { RadExtension } from '../features/graph/rad/host/rad_extension';
 import { GraphSurface } from '../features/graph/services/graph_surface';
 import { LegendExtension } from '../features/graph/extensions';
 import { RunStateExtension } from '../features/graph/extensions/run_state_extension';
+import { ChangeExtension } from '../features/graph/extensions/change_extension';
+import { NOTHING, planNodes } from '../features/estate/change';
+import type { ChangeDocument, DrawnEdge, JoinedChange } from '../features/estate/change';
 import { viewActions, EMPTY_VIEW_STATE, anyHidden } from '../features/graph/rad/host/view_state';
 import type { NodeViewState } from '../features/graph/rad/host/view_state';
 import type { GraphOps } from '../features/graph/rad/host/graph_intents';
@@ -86,6 +89,13 @@ function findFileByUrl(folder: RawFolder, url: string): RawFile | null {
 }
 
 // ── LayoutContext class ──────────────────────────────────────────────────────
+
+/** How often, and how many times, an opened change looks for its drawing to be done. */
+const CHANGE_WAIT_MS = 500;
+const CHANGE_WAITS = 240;
+/** The most nodes drawn for changed files the drawing has none for, and how far from their folder. */
+const CHANGE_NODES = 80;
+const CHANGE_REACH = 22;
 
 export class LayoutContext {
   public readonly appState: StateController;
@@ -143,6 +153,9 @@ export class LayoutContext {
   private _rad: RadExtension | null = null;
   private _legend: LegendExtension | null = null;
   private _runState: RunStateExtension | null = null;
+  private _change: ChangeExtension | null = null;
+  /** The pull request whose changes the canvas marks, or null. */
+  private _changeShown: ChangeDocument | null = null;
   private _nodeViewState: NodeViewState = EMPTY_VIEW_STATE;
   private _radSelection = new Set<GraphNode>();
   /** Set by the `relayout` verb so the remount knows to keep view state. */
@@ -1273,6 +1286,102 @@ export class LayoutContext {
    * graph of record first, complete by the time it is set, and the renderer's
    * own when nothing is recorded.
    */
+  /** The change the canvas is marking, or null. */
+  public changeShown(): ChangeDocument | null {
+    return this._changeShown;
+  }
+
+  /** What the canvas marks of that change now, as last joined. */
+  public changeJoined(): JoinedChange {
+    return this._change?.shown() ?? NOTHING;
+  }
+
+  /** Join the change to the nodes on the canvas now, and mark them. */
+  public applyChange(): JoinedChange {
+    try {
+      this._change?.apply();
+    } catch {
+      // No canvas has been drawn yet: there is nothing to mark.
+    }
+    return this.changeJoined();
+  }
+
+  /**
+   * Draw the repository a pull request is in, through the path a fetched
+   * repository takes, with what the pull request changes marked on it. When
+   * the drawing is done, each changed file it has no node for is drawn beside
+   * the folder that holds it, and the canvas frames the marked nodes. Another
+   * change opened meanwhile takes over, and this one frames nothing.
+   */
+  public openChange(change: ChangeDocument): void {
+    this._changeShown = change;
+    this.panelCallbacks.onRepoSubmit(change.url);
+    this.focusDockPanel('graph');
+    let waited = 0;
+    let added = false;
+    const wait = setInterval(() => {
+      waited += 1;
+      if (this._changeShown !== change || waited > CHANGE_WAITS) {
+        clearInterval(wait);
+        return;
+      }
+      const renderer = this._streamingRenderer;
+      if (this.panelState.isLoading || !renderer || renderer.getNodes().length === 0) return;
+      // The canvas says when it has drawn everything it was handed; a fit
+      // made before that is undone by its own.
+      if (!renderer.getContainer().querySelector('svg[data-drawn]')) return;
+      if (!added) {
+        // The drawing is done. A changed file it has no node for is drawn
+        // beside the folder that holds it, and the next look frames it.
+        added = true;
+        if (this._drawChanged(change)) return;
+      }
+      clearInterval(wait);
+      const marked = Object.keys(this.applyChange().byNode);
+      if (marked.length > 0) renderer.fitTo(marked);
+      m.redraw();
+    }, CHANGE_WAIT_MS);
+  }
+
+  /**
+   * Give each changed file the drawing has no node for a node beside the
+   * nearest folder drawn above it. True when any was added.
+   */
+  private _drawChanged(change: ChangeDocument): boolean {
+    const renderer = this._streamingRenderer;
+    if (!renderer) return false;
+    const held = renderer.getNodes();
+    const planned = planNodes(change, held, CHANGE_NODES);
+    if (planned.length === 0) return false;
+    const at = new Map(held.map((node) => [node.id, node]));
+    const beside = new Map<string, number>();
+    const nodes: GraphNode[] = [];
+    const edges: GraphEdge[] = [];
+    for (const plan of planned) {
+      const parent = at.get(plan.parent);
+      const turn = beside.get(plan.parent) ?? 0;
+      beside.set(plan.parent, turn + 1);
+      // A fan round the folder, each file a step further round it.
+      const angle = turn * 1.1;
+      const reach = CHANGE_REACH * (1 + Math.floor(turn / 7) * 0.6);
+      nodes.push({
+        id: plan.id, label: plan.label, depth: 1, kind: 'file', language: 'unknown',
+        meta: { drawn_for: 'change', status: plan.status },
+        x: (typeof parent?.x === 'number' ? parent.x : 0) + Math.cos(angle) * reach,
+        y: (typeof parent?.y === 'number' ? parent.y : 0) + Math.sin(angle) * reach,
+      });
+      edges.push({ source: plan.parent, target: plan.id, kind: 'contains' });
+    }
+    renderer.mergeGraph(nodes, edges);
+    return true;
+  }
+
+  /** Stop marking a change. The drawing stays. */
+  public closeChange(): void {
+    this._changeShown = null;
+    this.applyChange();
+  }
+
   /** Draw the newest harness reading's states on the canvas, or clear them. */
   public applyRunState(): void {
     try {
@@ -1506,6 +1615,18 @@ export class LayoutContext {
     runState.initialize(context);
     runState.apply();
     this._runState = runState;
+
+    // What a pull request changes, on the same context. With no change
+    // opened it marks nothing.
+    this._change?.destroy();
+    const change = new ChangeExtension(
+      () => this._changeShown,
+      () => (this._streamingRenderer?.getEdges()
+        ?? this._normaliseGraph(this.appState.state.graphData).edges) as unknown as DrawnEdge[],
+    );
+    change.initialize(context);
+    change.apply();
+    this._change = change;
   }
 
   /** Core SSE render loop (shared by all stream starters). */

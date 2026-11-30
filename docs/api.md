@@ -1072,6 +1072,9 @@ project no state. A list the harness would not serve carries its own
 `problem`, `remedy` and `where` and no rows. `states` holds one entry per
 project an instruction or a pending question names, with `state` (`idle`,
 `active`, `success` or `failed`) and `because`, the row that gave it.
+Each `queue` row also carries what the question's context says of itself
+in words, each as given and cut to a length, or null: `address`, `summary`,
+`changes`, `standing` and `options_mean`.
 `unplaced` counts what was read and gives no project a state, and `caveat`
 says what a state is read from. The route reads the harness and posts
 nothing to it.
@@ -1281,6 +1284,27 @@ edge to an `unlisted` route. A surface that calls no route has
 `metadata.kind` `apart`, a `label` that opens with a circle and no edge.
 The graph's `metadata` carries `counts` and a `caveat` that counts the
 routes left.
+
+### GET `/harness/change?address=`
+
+What the pull request at `address` is and changes, read from GitHub's API
+with the token this backend reads repositories with. `address` is a pull
+request's page on github.com; anything else is `unreadable` and nothing is
+asked of GitHub. The document carries the `repository` as `<owner>/<repo>`,
+its `url`, the pull request's `number`, `title`, `author`, `base` and `head`
+branches, the repository's `default_branch` and whether the pull request is
+`against_default`, and a `summary`: what the description says before its
+first heading, on one line and cut to a length. `state` holds `open`, `draft`
+and `merged`, and `mergeable`, GitHub's own word for whether it can be
+merged. `additions`, `deletions`, `changed` and `commits` are GitHub's
+counts. `files` lists each changed file with its `path`, GitHub's `status`
+for it, its `additions` and `deletions`, the path it was renamed from as
+`previous`, and `symbols`: the names its patch gives, read from the heading
+of each hunk and from each changed line that opens a function, a class or
+another named thing. `files_more` is how many changed files are beyond the
+first page read. Two reads of GitHub and nothing kept. A pull request GitHub
+does not give is `unreadable` with GitHub's words, and no answer at all is
+`unreachable`.
 
 ### GET `/harness/queue`
 

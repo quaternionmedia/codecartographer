@@ -105,3 +105,40 @@
   font-size: 0.72rem;
   color: var(--c-font);
 }
+
+.harness__change {
+  margin: 0.35rem 0;
+  padding: 0.35rem 0.6rem;
+  border-left: 2px solid var(--c-warning, #ffcc00);
+}
+
+.harness__change[data-on-canvas="no"] {
+  border-left-color: var(--c-font-muted, #7a8a99);
+}
+
+.harness__change-files {
+  margin: 0.25rem 0;
+  padding-left: 1.1rem;
+  font-size: 0.72rem;
+  color: var(--c-font);
+}
+
+.harness__ask-open {
+  margin: 0.35rem 0;
+  font-size: 0.74rem;
+}
+
+.harness__ask-address {
+  color: var(--c-accent, #00d4ff);
+}
+
+/* A question's row is a grid of a dot, a name and a mark; what the row says
+   under them, and the controls that answer it, run the width of the name and
+   the mark. */
+.estate__row > .harness__ask-open,
+.estate__row > .harness__change,
+.estate__row > .harness__ask-means,
+.estate__row > .harness-change__problem,
+.estate__row > .harness__answers {
+  grid-column: 2 / span 2;
+}
