@@ -1290,9 +1290,14 @@ no address in a repository. `mark` is the same for two lists that hold the
 same questions in the same states, in any order, and differs when a
 question is added, answered or expires. `where` is the address read, and
 `may_hold_more` says the harness returned as many questions as were asked
-for. One read of the harness, and no answer is read. A harness that is not
-answering is `unreachable`, and one without the route `unreadable`, each
-with a `problem`, a `remedy` and a `where`.
+for. A question is `waiting` when the harness lists it as waiting. The
+harness leaves a question past its expiry out of that list and leaves the
+status it stored alone, so such a question is counted as `expired` here
+while its row in the harness's whole list still says `pending`. Two reads
+of the harness, its list of waiting questions and then its whole list, and
+no answer is read. A harness that is not answering is `unreachable`, and
+one that does not serve either list `unreadable`, each with a `problem`, a
+`remedy` and a `where`.
 
 ### GET `/harness/queue/gjgf?layout=&palette_id=`
 

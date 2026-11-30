@@ -178,6 +178,44 @@ def queue(limit: int, base: str | None = None) -> Reach:
                  remedy_404="this build of the harness does not list its queue")
 
 
+def waiting(limit: int, base: str | None = None) -> Reach:
+    """The questions the harness itself lists as waiting, oldest first, at most `limit`.
+
+    The harness leaves a question past its expiry out of this list and leaves
+    the status it stored for it alone, so the status of a row in the whole
+    list goes on saying `pending`. This list, and not that status, says which
+    questions a person can still answer.
+    """
+    return fetch(f"/v1/human/requests?status=pending&oldest_first=true&limit={limit}", base,
+                 remedy_404="this build of the harness does not list its queue")
+
+
+LAPSED = "expired"
+"""The status given here to a question the harness stores as pending and does
+not list as waiting. It is the harness's own word for a question past its
+expiry, which is what it calls one when asked for it alone."""
+
+
+def as_listed(asks: list[dict[str, Any]], listed: Reach) -> list[dict[str, Any]]:
+    """The questions, each with the status the harness's list of waiting ones gives it.
+
+    A row whose stored status is `pending` and which that list does not hold
+    is returned with `LAPSED` for its status; every other row is returned as
+    it was. When the list of waiting ones was not read, every row is returned
+    as it was.
+
+    What this cannot do: tell a question past its expiry from one created
+    between the two reads, which the list of waiting ones, read first, does
+    not hold either. The next reading holds it.
+    """
+    if not listed.ok:
+        return asks
+    found = listed.document.get("requests") if isinstance(listed.document, dict) else None
+    held = {str(row.get("id")) for row in found or [] if isinstance(row, dict)}
+    return [{**row, "status": LAPSED} if row.get("status") == "pending" and str(row.get("id")) not in held
+            else row for row in asks]
+
+
 def instructions(limit: int, base: str | None = None) -> Reach:
     """The instructions the harness recorded, newest first, at most `limit`."""
     return fetch(f"/v1/instructions?limit={limit}", base,

@@ -291,6 +291,10 @@ a terminal or at another surface moves its question's row with no press
 here. Unticked, the drawing stays as drawn. The drawing reads the harness
 and sends it nothing; a question still waiting is never read one at a time.
 
+A question is drawn as waiting when the harness lists it as waiting. One
+past its expiry is drawn as expired, though the harness's own row for it
+goes on saying `pending` until something asks for that question alone.
+
 What the drawing cannot say: who should answer, or that an answer was acted
 on. Answers are read one question at a time up to a number the caveat under
 the drawing states when it is passed; an answered question beyond it is
