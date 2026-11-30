@@ -1278,6 +1278,40 @@ edge to an `unlisted` route. A surface that calls no route has
 The graph's `metadata` carries `counts` and a `caveat` that counts the
 routes left.
 
+### GET `/harness/queue`
+
+The questions the harness holds for a person, counted. `counts` holds how
+many `questions` there are, how many are `waiting`, `answered`, `expired`
+and in an `other` state, how many `projects` they are about, and how many
+are `unnamed`, which is a question whose context names no project and gives
+no address in a repository. `mark` is the same for two lists that hold the
+same questions in the same states, in any order, and differs when a
+question is added, answered or expires. `where` is the address read, and
+`may_hold_more` says the harness returned as many questions as were asked
+for. One read of the harness, and no answer is read. A harness that is not
+answering is `unreachable`, and one without the route `unreadable`, each
+with a `problem`, a `remedy` and a `where`.
+
+### GET `/harness/queue/gjgf?layout=&palette_id=`
+
+Those questions as `GraphData`, laid out by `reading_order_layout` unless
+`layout` names another. A node is a project, a question or what became of
+questions, with `metadata.kind` `project`, the question's state as
+`waiting`, `answered`, `expired` or `other`, and `outcome`. A project node
+carries `metadata.address` as `<owner>/<repo>` when a question under it
+gave an address in that repository. Questions whose context names no
+project and gives no such address stand under one node of kind `apart`
+whose `label` opens with a circle. An edge from a project to a question has
+`label` `asks`; an edge from a question to its outcome has the answer as
+its `label`, or `waiting`, `expired`, or the harness's own word for a state
+this window does not name, with `style` `dashed` for all but a waiting and
+an answered one. An answered question's edge takes one of three colours by
+where its answer stands among the question's `options`. The graph's
+`metadata` carries the `counts` and the `mark` of `/harness/queue`, and
+`answers` with how many answers were `read`, how many were `unread` and the
+`limit`. A question that is answered is read once for its answer; a
+question that is waiting is not read alone.
+
 ### GET `/harness/gjgf?layout=&palette_id=&detail=`
 
 The same rows as `GraphData`, laid out by `reading_order_layout` unless

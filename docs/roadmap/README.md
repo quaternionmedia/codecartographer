@@ -52,6 +52,12 @@ it:
   surface calls and this window does not; each surface saying what it
   calls, in place of the table this window keeps of it; and what a surface
   shows that is not the harness's, which that drawing does not hold.
+- **The queue as a drawing.** The Harness panel draws the questions the
+  harness holds, each from its project to what became of it, and draws them
+  again as answers land ([its section](../ui.md#harness)). What is left is a
+  project whose questions name it without an address, which has no box a
+  run state can be joined to; an answer given from the canvas; and a
+  question's `context`, of which the drawing shows the address alone.
 
 What does not move: the window calculates layout and palette vocabulary and
 nothing else, stores nothing, and shows a producer's caveat verbatim --

@@ -251,7 +251,9 @@ test('unpressed the panel sends only GET, and its controls are the ones its two 
   await expect(panel.locator('form.harness__instruct')).toHaveCount(1, { timeout: SETTLED });
   const controls = 'button, input, select, textarea, a[href]';
   // Outside the form: the control that reads the tools again, and the address they were read from.
-  await expect(panel.locator(controls)).toHaveCount(8);
+  // Over the lists: the control that draws the queue, and the one that follows it.
+  await expect(panel.locator(controls)).toHaveCount(10);
+  await expect(panel.locator('[data-harness-list="queue-drawing"]').locator(controls)).toHaveCount(2);
   await expect(panel.locator('form.harness__instruct').locator(controls)).toHaveCount(3);
   await expect(panel.locator('[data-harness-list="tools"]').locator(controls)).toHaveCount(2);
   await expect(panel.locator('.harness__tool').locator(controls)).toHaveCount(0);

@@ -266,6 +266,31 @@ names says so here. *Questions for a person*, *Instructions* and *Tool runs*
 list the harness's rows
 and say how many more it holds. Closing the panel clears the marks.
 
+*The queue, drawn* counts the questions the harness holds by what became
+of each, and *draw the queue* draws them in the Graph panel. Left to right:
+the project a question is about, the question, what became of it, which is
+*waiting on a person*, the answer it was given, or *expired*. Each question
+the harness lists is one row, the rows of one project are neighbours, and a
+question that names no project stands under a circle and *no project named*.
+A question is under the project its context names, or the repository its
+context's address is in. An answer's edge is coloured by where the answer
+stands among the question's own options: the first, the second, any other.
+A node pressed shows the whole question, who answered it, and the address
+it gave as a link.
+
+While *follow the harness* is ticked, the panel is open and the canvas
+holds that drawing, a reading that finds a question added, answered or
+expired draws it again, with the drawing on the canvas kept until the new
+one arrives and kept if none does. So an answer given in another window, in
+a terminal or at another surface moves its question's row with no press
+here. Unticked, the drawing stays as drawn. The drawing reads the harness
+and sends it nothing; a question still waiting is never read one at a time.
+
+What the drawing cannot say: who should answer, or that an answer was acted
+on. Answers are read one question at a time up to a number the caveat under
+the drawing states when it is passed; an answered question beyond it is
+drawn as answered with the answer not read.
+
 Under *Questions for a person* a person types the name answers are given
 under, once, and presses an option on a question's row; a question that
 lists no options takes a typed answer. One press answers one question. The

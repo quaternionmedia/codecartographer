@@ -44,7 +44,12 @@ import type { AnswerOutcome } from '../../features/estate/answer';
 import { EstateService } from '../../features/estate/estate_service';
 import { recordedShown, sendable } from '../../features/estate/instruct';
 import type { InstructOutcome, InstructStanding } from '../../features/estate/instruct';
+import { READING_ORDER } from '../../features/estate/interactions';
 import { ProblemView } from '../../features/estate/problem_view';
+import { Provenance } from '../../features/estate/provenance';
+import type { EstateMetadata } from '../../features/estate/provenance';
+import { QUEUE, queueFollowDue, queueFollowShown, queueShown } from '../../features/estate/queue';
+import type { QueueSummary } from '../../features/estate/queue';
 import { heldBack, joinStates, unplacedShown, whenShown } from '../../features/estate/run_state';
 import type { HarnessListing, RunState } from '../../features/estate/run_state';
 import { isProblem } from '../../features/estate/seam_client';
@@ -121,6 +126,91 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
   let given: AnswerOutcome | null = null;
   /** What is typed so far for each question that lists no options. */
   const drafts = new Map<string, string>();
+  /** The queue counted, with the mark of the list; null until it is read. */
+  let queue: QueueSummary | null = null;
+  /** Whether a list that has changed draws the queue again. */
+  let follow = true;
+  /** Whether the queue on the canvas is in reading order, and not by a chosen algorithm. */
+  let queueInReadingOrder = true;
+  /** Whether a drawing of the queue is out. */
+  let drawingQueue = false;
+  /** When the queue was last drawn again for a list that had changed. */
+  let followedAt: Date | null = null;
+
+  const canvasMetadata = () =>
+    ctx.appState.state.graphData?.metadata as (EstateMetadata & { mark?: unknown }) | undefined;
+
+  /**
+   * Draw the queue. The first run is this panel's; a later run of the same
+   * action is Graph Settings', by the algorithm chosen there.
+   */
+  const runQueue = (keep: boolean): Promise<boolean> => {
+    let first = true;
+    drawingQueue = true;
+    const done = (drew: boolean) => {
+      drawingQueue = false;
+      return drew;
+    };
+    return ctx.plotWith(() => {
+      if (!first) queueInReadingOrder = false;
+      const kept = first && keep;
+      first = false;
+      return ctx.actions.plot.drawQueue(queueInReadingOrder ? READING_ORDER : undefined, kept);
+    }).then(done, () => done(false));
+  };
+
+  const drawQueue = () => {
+    queueInReadingOrder = true;
+    void runQueue(false).then((drew) => {
+      if (drew) ctx.focusDockPanel('graph');
+      m.redraw();
+    });
+  };
+
+  /** Read the queue's counts and mark, and draw it again when it is followed and has changed. */
+  const readQueue = () => {
+    void EstateService.queue(ctx.appState.api.harness).then((found) => {
+      queue = isProblem(found) ? null : found.document as unknown as QueueSummary;
+      const held = canvasMetadata();
+      if (queue && queueFollowDue(follow, held?.kind, held?.mark, queue.mark, drawingQueue)) {
+        void runQueue(true).then((drew) => {
+          if (drew) followedAt = new Date();
+          m.redraw();
+        });
+      }
+      m.redraw();
+    });
+  };
+
+  const queueSection = (): m.Children => {
+    const held = canvasMetadata();
+    const drawn = held?.kind === QUEUE;
+    const problem = ctx.appState.state.queueProblem;
+    return m('div.estate-view__section', { 'data-harness-list': 'queue-drawing' }, [
+      m('h4.estate-view__heading', 'The queue, drawn'),
+      queue ? m('p.estate-view__hint.harness__queue-counts', queueShown(queue.counts)) : null,
+      m('button.estate-view__draw.harness__queue-draw', { type: 'button', onclick: drawQueue }, 'draw the queue'),
+      m('label.harness__queue-follow-label', [
+        m('input.harness__queue-follow', {
+          type: 'checkbox',
+          checked: follow,
+          onchange: (event: Event) => { follow = (event.target as HTMLInputElement).checked; },
+        }),
+        ' follow the harness',
+      ]),
+      drawn && follow && followedAt
+        ? m('p.estate-view__hint.harness__queue-followed',
+            `drawn again ${followedAt.toLocaleTimeString()}, for a list that had changed`)
+        : null,
+      m('p.estate-view__hint.harness__queue-hint',
+        'Read left to right: the project a question is about, the question, what became of it. '
+        + `${queueFollowShown(follow)} `
+        + 'An algorithm chosen in Graph Settings draws it by that instead.'),
+      problem ? m(ProblemView, { problem, prefix: 'harness-queue', onRetry: drawQueue }) : null,
+      // Only when the canvas holds the queue's graph: its caveat, and the harness it was read from.
+      m(Provenance, { metadata: held, prefix: 'queue-graph', kind: QUEUE }),
+    ]);
+  };
 
   const readTools = () => {
     void EstateService.tools(ctx.appState.api.harness).then((found) => {
@@ -301,7 +391,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
   const leave = () => {
     if (timer !== null) clearInterval(timer);
     timer = null;
-    ctx.appState.update({ harnessReading: null, harnessProblem: null });
+    ctx.appState.update({ harnessReading: null, harnessProblem: null, queueProblem: null });
     ctx.applyRunState();
   };
 
@@ -320,6 +410,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
         m.redraw();
       })
       .catch(() => undefined);
+    readQueue();
   };
 
   return {
@@ -369,6 +460,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
           ? [
               m('p.estate-view__hint.harness__read',
                 `read ${readAt ? readAt.toLocaleTimeString() : 'just now'}, and again every ${POLL_MS / 1000} s while this panel is open`),
+              queueSection(),
               m('div.estate-view__section', { 'data-harness-list': 'states' }, [
                 m('h4.estate-view__heading', 'On the canvas'),
                 reading.states.length === 0
