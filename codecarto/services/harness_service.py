@@ -3,7 +3,9 @@
 Three lists are read over HTTP through `qmcp_client`: the tool runs, the
 questions held for a person, and the instructions. Each is returned as the
 harness gave it, cut to the rows a panel shows, with the number held back
-stated beside it.
+stated beside it. The questions are the one list put in another order
+before the cut: those still waiting first, oldest first, so a question a
+person can answer is not cut off behind ones already answered.
 
 A run state is derived for each project an instruction or a pending question
 names, and for nothing else. The harness's rows name a project, never a box, so
@@ -94,6 +96,19 @@ def _ask_row(row: dict[str, Any]) -> dict[str, Any]:
     return shown
 
 
+def waiting_first(asks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The questions still waiting, oldest first, then the rest as the harness gave them.
+
+    The harness lists its questions newest first and a panel shows the first
+    rows of a list. In the harness's order an answered question newer than a
+    waiting one stands above it, and enough of them put the waiting one past
+    the rows shown, where the panel offers no way to answer it.
+    """
+    waiting = sorted((row for row in asks if row.get("status") == "pending"),
+                     key=lambda row: str(row.get("created_at") or ""))
+    return waiting + [row for row in asks if row.get("status") != "pending"]
+
+
 def states(instructions: list[dict[str, Any]],
            asks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """One state per project named, each saying which row gave it.
@@ -148,26 +163,32 @@ def unplaced(runs: list[dict[str, Any]], instructions: list[dict[str, Any]],
 
 
 def read(base: str | None = None) -> dict[str, Any]:
-    """Everything the panel shows, from three reads of the harness.
+    """Everything the panel shows, from four reads of the harness.
 
-    When the first read finds nothing answering, the other two are not made
+    When the first read finds nothing answering, the others are not made
     and the answer is that one problem. Otherwise each list carries its own
     problem, so a harness that lists its runs and not its instructions shows
     the runs.
+
+    A question is waiting when the harness lists it as waiting: one past
+    its expiry is listed, and gives its project a state, as expired, though
+    the status the harness stored for it still says pending. When the list
+    of waiting questions is not read, the rows are as the harness gave them.
     """
     runs = qmcp_client.invocations(ASKED, base)
     if not runs.ok and runs.status is None:
         return {"unreachable": True, "problem": runs.problem,
                 "remedy": runs.remedy, "where": runs.where}
+    listed = qmcp_client.waiting(ASKED, base)
     asks = qmcp_client.queue(ASKED, base)
     instructions = qmcp_client.instructions(ASKED, base)
 
     run_rows = _rows(runs, "invocations") if runs.ok else []
-    ask_rows = _rows(asks, "requests") if asks.ok else []
+    ask_rows = qmcp_client.as_listed(_rows(asks, "requests"), listed) if asks.ok else []
     instruction_rows = _rows(instructions, "instructions") if instructions.ok else []
 
     queue = listing(asks, "requests", ASK_FIELDS)
-    queue["rows"] = [_ask_row(row) for row in ask_rows[:queue["shown"]]]
+    queue["rows"] = [_ask_row(row) for row in waiting_first(ask_rows)[:queue["shown"]]]
     return {
         "runs": listing(runs, "invocations", RUN_FIELDS),
         "queue": queue,

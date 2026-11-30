@@ -461,6 +461,22 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
               m('p.estate-view__hint.harness__read',
                 `read ${readAt ? readAt.toLocaleTimeString() : 'just now'}, and again every ${POLL_MS / 1000} s while this panel is open`),
               queueSection(),
+              listed('Questions for a person', 'queue', reading.queue, (found) =>
+                m('div.estate__row', { 'data-ask': text(found.id), class: found.status === 'pending' ? 'is-live' : '' }, [
+                  m('span.estate__dot'),
+                  m('span.estate__name', text(found.prompt)),
+                  m('span.estate__actions', m('span.estate-view__rung', text(found.status))),
+                  m('p.estate__role', [
+                    m('code', text(found.id)),
+                    found.project ? ` — ${text(found.project)}` : '',
+                  ]),
+                  Array.isArray(found.options) && found.options.length
+                    ? m('p.estate__detail', `options: ${found.options.map(text).join(', ')}`)
+                    : null,
+                  found.expires_at ? m('p.estate__where', `expires ${whenShown(found.expires_at)}`) : null,
+                  answerControls(found),
+                ]), 'the harness holds no questions', answerFoot(), answerHead()),
+
               m('div.estate-view__section', { 'data-harness-list': 'states' }, [
                 m('h4.estate-view__heading', 'On the canvas'),
                 reading.states.length === 0
@@ -484,22 +500,6 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
                   m('p.estate-view__hint.harness__unplaced', unplacedShown(found))),
                 m('p.estate-view__hint', reading.caveat),
               ]),
-
-              listed('Questions for a person', 'queue', reading.queue, (found) =>
-                m('div.estate__row', { 'data-ask': text(found.id), class: found.status === 'pending' ? 'is-live' : '' }, [
-                  m('span.estate__dot'),
-                  m('span.estate__name', text(found.prompt)),
-                  m('span.estate__actions', m('span.estate-view__rung', text(found.status))),
-                  m('p.estate__role', [
-                    m('code', text(found.id)),
-                    found.project ? ` — ${text(found.project)}` : '',
-                  ]),
-                  Array.isArray(found.options) && found.options.length
-                    ? m('p.estate__detail', `options: ${found.options.map(text).join(', ')}`)
-                    : null,
-                  found.expires_at ? m('p.estate__where', `expires ${whenShown(found.expires_at)}`) : null,
-                  answerControls(found),
-                ]), 'the harness holds no questions', answerFoot(), answerHead()),
 
               listed('Instructions', 'instructions', reading.instructions, (found) =>
                 m('div.estate__row', { 'data-instruction': text(found.id) }, [
