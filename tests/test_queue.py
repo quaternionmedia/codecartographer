@@ -47,8 +47,10 @@ ANSWERS = {"a-2": ("accept", "Pat Example"), "b-1": ("reject", "Pat Example")}
 class Harness:
     """Answers the list of questions and one question at a time, and keeps what was asked."""
 
-    def __init__(self, rows=FIVE, answers=ANSWERS, down=False, status=None):
+    def __init__(self, rows=FIVE, answers=ANSWERS, down=False, status=None, lapsed=(),
+                 refuse_waiting=False):
         self.rows, self.answers, self.down, self.status = rows, answers, down, status
+        self.lapsed, self.refuse_waiting = set(lapsed), refuse_waiting
         self.asked: list[str] = []
 
     def __call__(self, path, base=None, remedy_404=None):
@@ -60,6 +62,12 @@ class Harness:
         if self.status:
             return Reach(False, where, status=self.status, problem="the harness has no such route",
                          remedy=remedy_404 or "")
+        if path.startswith("/v1/human/requests?status=pending"):
+            if self.refuse_waiting:
+                return Reach(False, where, status=500, problem="the harness answered 500")
+            held = [row for row in self.rows
+                    if row["status"] == "pending" and row["id"] not in self.lapsed]
+            return Reach(True, where, {"requests": held, "count": len(held)}, status=200)
         if path.startswith("/v1/human/requests?"):
             return Reach(True, where, {"requests": self.rows, "count": len(self.rows)}, status=200)
         ident = path.rsplit("/", 1)[-1]
@@ -100,14 +108,16 @@ def _edge(edges: list, source: str, target: str) -> dict:
 
 def test_the_questions_are_counted_by_what_became_of_each_and_no_answer_is_read(harness):
     """Mutations: read the answers for the summary -- two more paths are
-    asked; count a question with no project as a project -- three projects."""
+    asked; count a question with no project as a project -- three projects;
+    read the whole list before the list of waiting ones -- the order asked."""
     made = harness()
     results = _get("/harness/queue")
     assert results["counts"] == {"questions": 5, "waiting": 2, "answered": 2, "expired": 1,
                                  "other": 0, "projects": 2, "unnamed": 1}
     assert results["where"] == BASE + "/v1/human/requests?limit=500"
     assert results["may_hold_more"] is False
-    assert made.asked == ["/v1/human/requests?limit=500"]
+    assert made.asked == ["/v1/human/requests?status=pending&oldest_first=true&limit=500",
+                          "/v1/human/requests?limit=500"]
 
 
 def test_the_mark_moves_when_a_question_is_added_answered_or_expires_and_not_otherwise(harness):
@@ -293,3 +303,55 @@ def test_an_unknown_layout_is_a_sentence_naming_the_registered_ones(harness):
     assert results.get("unreadable") is True
     assert "kamada_kawai_layout" in results["remedy"]
     assert "graph" not in results
+
+
+# --- waiting is what the harness lists as waiting -------------------------------------
+
+
+def test_a_question_the_harness_no_longer_lists_as_waiting_is_drawn_as_expired(harness):
+    """Mutations: read the stored status alone -- a question past its expiry
+    is drawn as waiting on a person; give every row the list does not hold the
+    lapsed status -- the answered ones are drawn as expired."""
+    made = harness(lapsed={"a-1"})
+    nodes, edges, metadata = _graph()
+    assert _edge(edges, "question:a-1", "outcome:expired")["metadata"]["style"] == "dashed"
+    assert nodes["question:a-1"]["metadata"]["hover"].endswith("expired with no answer")
+    assert _edge(edges, "question:n-1", "outcome:waiting")["label"] == "waiting"
+    assert _edge(edges, "question:a-2", "outcome:answer:accept")["label"] == "accept"
+    assert metadata["counts"]["waiting"] == 1 and metadata["counts"]["expired"] == 2
+    assert metadata["counts"]["answered"] == 2
+    assert "/v1/human/requests/a-1" not in made.asked
+
+
+def test_the_mark_moves_when_a_question_passes_its_expiry(harness):
+    """Mutation: mark the stored statuses -- the list reads as unchanged and
+    the drawing goes on showing the question as waiting."""
+    harness()
+    before = _get("/harness/queue")
+    harness(lapsed={"a-1"})
+    after = _get("/harness/queue")
+    assert before["mark"] != after["mark"]
+    assert (before["counts"]["waiting"], after["counts"]["waiting"]) == (2, 1)
+
+
+def test_the_list_of_waiting_questions_not_read_is_the_problem_and_no_state_is_guessed(harness):
+    """Mutation: go on with the stored statuses when the harness's list of
+    waiting questions was not read -- a queue is drawn that may show dead
+    questions as waiting."""
+    harness(refuse_waiting=True)
+    for route in ("/harness/queue", "/harness/queue/gjgf"):
+        results = _get(route)
+        assert results.get("unreadable") is True
+        assert "counts" not in results and "graph" not in results
+
+
+def test_rows_are_left_as_they_were_when_the_list_of_waiting_ones_was_not_read():
+    """Mutation: treat an unread list as an empty one -- every waiting
+    question becomes expired."""
+    rows = [ask("a"), ask("b", "responded")]
+    unread = Reach(False, BASE, status=500, problem="no")
+    assert qmcp_client.as_listed(rows, unread) == rows
+    listed = Reach(True, BASE, {"requests": [ask("a")]}, status=200)
+    assert qmcp_client.as_listed(rows, listed) == rows
+    none = Reach(True, BASE, {"requests": []}, status=200)
+    assert [row["status"] for row in qmcp_client.as_listed(rows, none)] == ["expired", "responded"]

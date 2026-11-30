@@ -122,7 +122,9 @@ def test_a_route_this_window_uses_names_each_window_route_and_panel_that_uses_it
     assert by_name["GET /v1/human/requests"]["uses"] == [
         {"method": "GET", "route": "/harness/data", "panel": "harness-panel", "label": "Harness"},
         {"method": "GET", "route": "/harness/interactions", "panel": "interactions-panel",
-         "label": "Interactions"}]
+         "label": "Interactions"},
+        {"method": "GET", "route": "/harness/queue", "panel": "harness-panel", "label": "Harness"},
+        {"method": "GET", "route": "/harness/queue/gjgf", "panel": "harness-panel", "label": "Harness"}]
     assert by_name["GET /v1/tongs"]["uses"] == []
     assert by_name["GET /v1/tongs"]["summary"] == "List Tongs"
     assert by_name["GET /v1/tongs"]["group"] == "tongs"

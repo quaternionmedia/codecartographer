@@ -1,7 +1,10 @@
 """The questions the harness holds for a person, drawn by project and by what became of each.
 
-`gather` reads the harness's list of questions once, and then one answer for
-each answered question, up to `ANSWERS_READ`. `summary` is the list alone,
+`gather` reads the harness's list of waiting questions and its list of all of
+them, once each, and then one answer for each answered question, up to
+`ANSWERS_READ`. A question is waiting when the harness lists it as waiting:
+the harness leaves one past its expiry out of that list while the status it
+stored still says `pending`, and such a question is drawn as expired. `summary` is the list alone,
 counted, with a `mark` that changes when a question is added, answered or
 expires, so a caller can tell the list has moved without reading an answer.
 `picture` turns the rows into nodes and edges for the serializer every other
@@ -170,13 +173,22 @@ class Rows:
 
 
 def gather(base: str | None = None, answers: bool = True) -> Rows:
-    """Read the harness's questions, and the answers unless told not to."""
+    """Read the harness's questions, and the answers unless told not to.
+
+    The harness's list of waiting questions is read first, and a question
+    whose stored status is `pending` and which that list does not hold is
+    kept as expired. Either read failing is the one problem.
+    """
+    listed = qmcp_client.waiting(ASKED, base)
+    if not listed.ok:
+        return Rows(reach=listed)
     reach = qmcp_client.queue(ASKED, base)
     rows = Rows(reach=reach)
     if not reach.ok:
         return rows
     found = _dict(reach.document).get("requests")
-    rows.asks = [row for row in found or [] if isinstance(row, dict)]
+    rows.asks = qmcp_client.as_listed(
+        [row for row in found or [] if isinstance(row, dict)], listed)
     if answers:
         rows.responses, rows.answers = interaction_service.answers(rows.asks, base, ANSWERS_READ)
     return rows
