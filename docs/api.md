@@ -1074,7 +1074,10 @@ project an instruction or a pending question names, with `state` (`idle`,
 `active`, `success` or `failed`) and `because`, the row that gave it.
 Each `queue` row also carries what the question's context says of itself
 in words, each as given and cut to a length, or null: `address`, `summary`,
-`changes`, `standing` and `options_mean`.
+`changes`, `standing`, `last` and `options_mean`. `starts` lists what each
+option starts, as the context names it under `instructions`: the `option` and
+the instruction's `text`, cut to the same length, and empty where the
+question names none.
 `unplaced` counts what was read and gives no project a state, and `caveat`
 says what a state is read from. The route reads the harness and posts
 nothing to it.

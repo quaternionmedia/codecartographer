@@ -225,6 +225,7 @@ def test_a_question_s_row_carries_what_its_context_says_of_itself_in_words(monke
     it words uncut."""
     context = {"address": ADDRESS, "summary": "What it is.", "changes": "+1 −0 in 1 file",
                "standing": "ready", "options_mean": "accept: yours.", "fingerprint": "abc",
+               "last": "After review, which ended done: nothing stands in the way.",
                "project": "alpha"}
     rows = [{"id": "q-1", "prompt": "Yours?", "status": "pending", "context": context},
             {"id": "q-2", "prompt": "Yours?", "status": "pending",
@@ -241,7 +242,35 @@ def test_a_question_s_row_carries_what_its_context_says_of_itself_in_words(monke
     first, second = found
     assert {name: first[name] for name in harness_service.SAID} == {
         "address": ADDRESS, "summary": "What it is.", "changes": "+1 −0 in 1 file",
-        "standing": "ready", "options_mean": "accept: yours."}
+        "standing": "ready", "last": "After review, which ended done: nothing stands in the way.",
+        "options_mean": "accept: yours."}
     assert "fingerprint" not in first and "context" not in first
     assert second["summary"] is None and second["address"] is None
     assert len(second["changes"]) == harness_service.SAID_LENGTH
+    assert second["last"] is None and first["starts"] == [] and second["starts"] == []
+
+
+def test_a_question_s_row_lists_what_each_option_starts(monkeypatch):
+    """Mutations: hand a panel the instructions whole -- `project` appears;
+    list an option whose words are blank or are not words; hand the words
+    uncut; list every option however many."""
+    named = {"merge": {"text": "  Merge it where the rules allow.  ", "project": "alpha"},
+             "review": {"text": "x" * 2000},
+             "blank": {"text": "   "}, "listed": {"text": ["not", "words"]}, "bare": "not a table"}
+    many = {f"option-{n}": {"text": f"Do thing {n}."} for n in range(harness_service.STARTS + 3)}
+    rows = [{"id": "q-1", "prompt": "What is done?", "status": "pending", "context": {"instructions": named}},
+            {"id": "q-2", "prompt": "What is done?", "status": "pending", "context": {"instructions": many}},
+            {"id": "q-3", "prompt": "What is done?", "status": "pending", "context": {"instructions": ["merge"]}}]
+
+    def fetch(path, base=None, remedy_404=None):
+        key = "requests" if "human/requests" in path else "invocations" if "invocations" in path else "instructions"
+        return Reach(True, "http://harness" + path, {key: rows if key == "requests" else []}, status=200)
+
+    monkeypatch.setattr(qmcp_client, "fetch", fetch)
+    from codecarto.main import app
+
+    first, second, third = TestClient(app).get("/harness/data").json()["results"]["queue"]["rows"]
+    assert first["starts"] == [{"option": "merge", "text": "Merge it where the rules allow."},
+                               {"option": "review", "text": "x" * harness_service.SAID_LENGTH}]
+    assert [start["option"] for start in second["starts"]] == [f"option-{n}" for n in range(harness_service.STARTS)]
+    assert third["starts"] == []

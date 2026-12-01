@@ -243,6 +243,14 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
     });
   };
 
+  /** What each option of a question starts: the option and the instruction's words. */
+  const startsOf = (found: Record<string, unknown>): { option: string; text: string }[] =>
+    (Array.isArray(found.starts) ? found.starts : [])
+      .filter((start): start is { option: string; text: string } =>
+        typeof start === 'object' && start !== null
+        && typeof (start as { option?: unknown }).option === 'string'
+        && typeof (start as { text?: unknown }).text === 'string');
+
   /** What a question says of itself, and what was read of the pull request it is about. */
   const substance = (found: Record<string, unknown>): m.Children => {
     const id = text(found.id);
@@ -254,6 +262,7 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
       found.summary ? m('p.estate__detail.harness__ask-summary', text(found.summary)) : null,
       found.changes ? m('p.estate__role.harness__ask-changes', text(found.changes)) : null,
       found.standing ? m('p.estate__role.harness__ask-standing', text(found.standing)) : null,
+      found.last ? m('p.estate__detail.harness__ask-last', text(found.last)) : null,
       change
         ? m('div.harness__change', { 'data-change-of': id, 'data-on-canvas': onCanvas ? 'yes' : 'no' }, [
             !found.summary && change.summary
@@ -296,6 +305,12 @@ export function createHarnessPanel(ctx: LayoutContext): m.Component {
           ? m('p.harness__ask-open', m('a.harness__ask-address', { href: address, target: '_blank', rel: 'noopener' }, address))
           : null,
       found.options_mean ? m('p.estate-view__hint.harness__ask-means', text(found.options_mean)) : null,
+      startsOf(found).length
+        ? m('ul.harness__ask-starts', startsOf(found).map((start) =>
+            m('li.harness__ask-start', { 'data-option': start.option }, [
+              m('strong', start.option), ' starts: ', start.text,
+            ])))
+        : null,
     ];
   };
 
