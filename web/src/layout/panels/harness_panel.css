@@ -138,7 +138,18 @@
 .estate__row > .harness__ask-open,
 .estate__row > .harness__change,
 .estate__row > .harness__ask-means,
+.estate__row > .harness__ask-starts,
 .estate__row > .harness-change__problem,
 .estate__row > .harness__answers {
   grid-column: 2 / span 2;
+}
+
+/* What each option starts: the instruction a person consents to by answering. */
+.harness__ask-starts {
+  margin: 0.25rem 0;
+  padding-left: 1.1rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--c-font);
+  overflow-wrap: anywhere;
 }

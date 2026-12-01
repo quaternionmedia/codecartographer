@@ -28,7 +28,8 @@ const ask = (id: string, more: Record<string, unknown>) => ({
   id, prompt: `Is ${id} yours?`, status: 'pending', request_type: 'approval',
   options: ['accept', 'reject', 'later'], created_at: '2026-01-01T00:00:00', expires_at: '2026-01-02T00:00:00',
   project: null, instruction_id: null, spend: null,
-  address: null, summary: null, changes: null, standing: null, options_mean: null, ...more,
+  address: null, summary: null, changes: null, standing: null, last: null, options_mean: null,
+  starts: [], ...more,
 });
 
 const READING = {
@@ -37,6 +38,10 @@ const READING = {
     ask('q-pull', { address: ADDRESS, options_mean: 'accept: it is yours to act on. reject: it is not.' }),
     ask('q-said', { summary: 'What the question is about, in its own words.', changes: '+4 −1 in 2 files',
       standing: 'ready, with its checks passed' }),
+    ask('q-work', { options: ['merge', 'review', 'later'],
+      last: 'After review, which ended done: nothing stands in the way.',
+      starts: [{ option: 'merge', text: 'Merge it where the rules allow.' },
+        { option: 'review', text: 'Review it and say what stands in the way.' }, 'not a start', { option: 7 }] }),
     ask('q-bare', {}),
   ]),
   instructions: listing([]), states: [], unplaced: [], caveat: '',
@@ -160,6 +165,34 @@ test('a question says what its context says of itself, and only one about a pull
   const bare = row(page, 'q-bare');
   await expect(bare.locator('.harness__open-change, .harness__ask-address, .harness__ask-summary, .harness__ask-means')).toHaveCount(0);
   await expect(page.locator('g.graph-node')).toHaveCount(0);
+});
+
+test('a question says what each of its options starts, and what the work last started on it came to', async ({ page }) => {
+  // Mutations: leave what an option starts off the row -- the person consents
+  // to words they are not shown; show a start that is not an option with
+  // words; leave what the last work came to unsaid; show starts on a question
+  // that names none.
+  await stub(page);
+  await openHarness(page);
+
+  const work = row(page, 'q-work');
+  await expect(work.locator('.harness__ask-last')).toHaveText('After review, which ended done: nothing stands in the way.', { timeout: SETTLED });
+  const starts = work.locator('.harness__ask-start');
+  await expect(starts).toHaveCount(2);
+  await expect(starts.nth(0)).toHaveAttribute('data-option', 'merge');
+  await expect(starts.nth(0)).toHaveText('merge starts: Merge it where the rules allow.');
+  await expect(starts.nth(1)).toHaveText('review starts: Review it and say what stands in the way.');
+  // The list runs the width the row's own words run, and sits above the controls that answer.
+  const list = await work.locator('.harness__ask-starts').boundingBox();
+  const means = await row(page, 'q-pull').locator('.harness__ask-means').boundingBox();
+  const answers = await work.locator('.harness__answers').boundingBox();
+  expect(list && means && answers).toBeTruthy();
+  expect(Math.abs(list!.width - means!.width)).toBeLessThan(2);
+  expect(list!.y + list!.height).toBeLessThanOrEqual(answers!.y + 1);
+
+  for (const id of ['q-said', 'q-pull', 'q-bare']) {
+    await expect(row(page, id).locator('.harness__ask-starts, .harness__ask-last')).toHaveCount(0);
+  }
 });
 
 test('a press reads the pull request, draws its repository and marks what it changes', async ({ page }) => {
