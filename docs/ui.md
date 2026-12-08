@@ -487,9 +487,11 @@ With *with sources, projects and sessions as nodes* ticked, the button draws
 those as nodes as well: a turn's chat and session tucked under its row, the
 sources instructions came in by above the rows under the harness, and tools
 and projects below, in one column of rows however many there are. Either
-way, rows that name nobody come last, and instructions and
-questions that name nobody and belong to no turn are one node each with
-their count; the lists further down the panel hold every one of them.
+way, rows that name nobody come last. Instructions and questions that name
+nobody and belong to no turn are each a node while they are among the newest
+of them, so one just given is on the canvas as itself; older ones are one
+node each with their count, and the lists further down the panel hold every
+one of them.
 
 With *follow the harness* ticked, as it is when the panel opens, the graph
 this panel drew is drawn again when a reading lists other rows than the

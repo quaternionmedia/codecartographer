@@ -33,10 +33,11 @@ ran, one at its end for whoever answered. Rows that share both ends and a kind
 are one edge, with their count on its hover and a width from that count.
 
 Instructions that name nobody, raised no question and came in no protocol
-session say nothing a reader follows across the picture, so two or more of
-them are one node with their count; questions that name nobody on either side
-and that no instruction raised likewise. The Interactions panel lists each of
-those rows.
+session are each a node while they are among the newest `SINGLY` of them, so
+an instruction somebody has just given is on the canvas as itself. Two or more
+older than those are one node with their count; questions that name nobody on
+either side and that no instruction raised likewise. The Interactions panel
+lists each of those rows.
 
 **Drawn as rows** (`detail` `rows`), only the reading is drawn: a source, a
 project, a chat, a session and the harness are not nodes. The way an
@@ -87,6 +88,10 @@ a column of the reading has room for."""
 
 TOLD = 3
 """Rows a counted node's hover quotes."""
+
+SINGLY = 12
+"""Instructions that name nobody and nothing follows that are each drawn as a
+node, the newest, and questions likewise. Older ones are counted in one node."""
 
 MIN_WIDTH = 1.5
 MAX_WIDTH = 5.0
@@ -169,8 +174,9 @@ CAVEAT = ("Read left to right: who, the instruction, the question it raised, "
           "joins a source and a tool to the one harness all rows were read "
           "from. A name is what a row says, unchecked, beside the field it "
           "came from. A dashed line is a row that names nobody. Instructions "
-          "that name nobody and raised no question are one node with their "
-          "count, and so are questions that name nobody and no instruction "
+          "that name nobody and raised no question are each a node while "
+          "they are among the newest, and older ones are one node with their "
+          "count; so are questions that name nobody and no instruction "
           "raised. No node is a machine, an address or an account: no field "
           "read holds one")
 
@@ -182,7 +188,8 @@ ROWS_CAVEAT = ("Read left to right: who, the instruction with the way it came "
                "project likewise. A name is what a row says, unchecked, beside "
                "the field it came from. A dashed line is a row that names "
                "nobody. Instructions that name nobody and raised no question "
-               "are one node with their count, and so are questions that name "
+               "are each a node while they are among the newest, and older "
+               "ones are one node with their count; so are questions that name "
                "nobody and no instruction raised. Rows that do not fit one "
                "column continue in the next block to the right. No node is a "
                "machine, an address or an account: no field read holds one")
@@ -215,6 +222,9 @@ class Picture:
 
     colours: dict[str, str] = field(default_factory=dict)
     """The colour of an edge kind that `COLOURS` does not name."""
+
+    singly: int = SINGLY
+    """How many rows nothing follows are each drawn as a node, of each kind."""
 
     @property
     def rows_only(self) -> bool:
@@ -322,6 +332,9 @@ def _instructions(made: Picture, rows: Rows, drawn: int, harness: str | None,
             plain.append((row, seen))
     made.not_drawn["instructions"] = max(0, len(rows.instructions) - drawn)
 
+    for found in plain[:made.singly]:
+        one(*found)
+    plain = plain[made.singly:]
     if len(plain) == 1:
         one(*plain[0])
     elif plain:
@@ -373,6 +386,9 @@ def _questions(made: Picture, rows: Rows, drawn: int, singly: dict[str, str],
         _question(made, row, seen, answer, raised, singly)
     made.not_drawn["questions"] = max(0, len(rows.asks) - drawn)
 
+    for found in plain[:made.singly]:
+        _question(made, *found, None, singly)
+    plain = plain[made.singly:]
     if len(plain) == 1:
         _question(made, *plain[0], None, singly)
     elif plain:
@@ -455,9 +471,9 @@ def _machines(made: Picture, presence: dict[str, Any]) -> None:
 
 
 def picture(rows: Rows, drawn: int = DRAWN, detail: str = ALL,
-            presence: dict[str, Any] | None = None) -> Picture:
+            presence: dict[str, Any] | None = None, singly: int = SINGLY) -> Picture:
     """The rows as nodes and edges. Reads nothing and lays out nothing."""
-    made = Picture(detail=detail)
+    made = Picture(detail=detail, singly=singly)
     if presence and presence.get("lines"):
         _machines(made, presence)
     harness = None if made.rows_only else _harness(made, rows)

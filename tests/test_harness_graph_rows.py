@@ -143,7 +143,7 @@ def test_the_route_draws_rows_when_asked_and_refuses_a_detail_it_does_not_know(m
     nodes = found["graph"]["nodes"]
     assert set(nodes) == {
         "nobody", "name:detail.client:editor-7", "instruction:ins-1", "question:ask-1",
-        "name:responded_by:ada", "tool:echo", "instructions:unnamed"}
+        "name:responded_by:ada", "tool:echo", "instruction:ins-2", "instruction:ins-3"}
     assert nodes["instruction:ins-1"]["label"].startswith("protocol · ")
     for node_id, node in nodes.items():
         assert isinstance(node["metadata"]["x"], float), node_id

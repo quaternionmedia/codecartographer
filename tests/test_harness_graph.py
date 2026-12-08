@@ -160,6 +160,33 @@ def test_the_same_name_under_two_fields_is_two_nodes():
     assert ("question:ask-1", "name:responded_by:grace", "answered") in made.edges
 
 
+def test_the_newest_rows_nothing_follows_are_each_a_node_and_older_ones_are_counted():
+    """Mutations: count every instruction nothing follows, the newest too --
+    an instruction somebody has just given is a number on a node; draw the
+    oldest singly and count the newest -- the same; count a lone older one as
+    `1 instructions` -- the single case is no longer its own node; leave the
+    questions counted -- a question just asked is not on the canvas."""
+    plain = [_instruction(n, f"2026-01-01T00:00:0{9 - n}", "voice") for n in range(5)]
+    asks = [_ask(n, f"2026-01-01T00:00:0{9 - n}") for n in range(5)]
+
+    made = interaction_graph.picture(_rows(instructions=plain, asks=asks), singly=2)
+
+    assert {"instruction:ins-0", "instruction:ins-1", "question:ask-0", "question:ask-1"} <= set(made.nodes)
+    assert made.nodes["instruction:ins-0"]["label"] == "do thing 0"
+    assert made.nodes[MANY]["label"] == "3 instructions"
+    assert made.nodes[MANY_ASKED]["label"] == "3 questions"
+    assert made.counted == {"instructions": 3, "questions": 3}
+    assert not [n for n in made.nodes if n in ("instruction:ins-2", "question:ask-4")]
+    assert made.edges[(NOBODY, "instruction:ins-0", "instructed")]["count"] == 1
+
+    one_older = interaction_graph.picture(_rows(instructions=plain[:3]), singly=2)
+    assert MANY not in one_older.nodes and "instruction:ins-2" in one_older.nodes
+
+    every = interaction_graph.picture(_rows(instructions=plain, asks=asks))
+    assert every.counted == {}
+    assert len([n for n in every.nodes if n.startswith(("instruction:", "question:"))]) == 10
+
+
 def test_instructions_that_name_nobody_and_raised_no_question_are_one_node_with_their_count():
     """Mutations: count an instruction a question was raised for among them --
     its consent hangs from nothing; draw each of them singly -- the counted
@@ -171,7 +198,7 @@ def test_instructions_that_name_nobody_and_raised_no_question_are_one_node_with_
     made = interaction_graph.picture(_rows(
         instructions=plain + [_instruction(4, "2026-01-01T00:00:04", "voice"),
                               _instruction(5, "2026-01-01T00:00:05", "protocol", TURN)],
-        asks=[_ask(1, "2026-01-01T00:00:06", context={"instruction_id": "ins-4"})]))
+        asks=[_ask(1, "2026-01-01T00:00:06", context={"instruction_id": "ins-4"})]), singly=0)
 
     many = made.nodes[MANY]
     assert (many["kind"], many["label"], many["count"]) == ("instructions", "3 instructions", 3)
@@ -187,7 +214,7 @@ def test_instructions_that_name_nobody_and_raised_no_question_are_one_node_with_
     assert ("name:detail.client:editor-7", "instruction:ins-5", "instructed") in made.edges
     assert not [n for n in made.nodes if n in ("instruction:ins-1", "instruction:ins-2")]
 
-    alone = interaction_graph.picture(_rows(instructions=plain[:1]))
+    alone = interaction_graph.picture(_rows(instructions=plain[:1]), singly=0)
     assert MANY not in alone.nodes
     assert alone.nodes["instruction:ins-1"]["label"] == "do thing 1"
     assert alone.counted == {}
@@ -203,7 +230,7 @@ def test_questions_that_name_nobody_and_no_instruction_raised_are_one_node_with_
               _ask(3, "2026-01-01T00:00:03", "responded"),
               _ask(4, "2026-01-01T00:00:04", "pending", {"issued_by": "grace"})],
         responses={"ask-1": _answer("2026-01-01T00:00:05", None),
-                   "ask-3": _answer("2026-01-01T00:00:06", "ada")}))
+                   "ask-3": _answer("2026-01-01T00:00:06", "ada")}), singly=0)
 
     many = made.nodes[MANY_ASKED]
     assert (many["kind"], many["label"], many["count"]) == ("questions", "2 questions", 2)
@@ -312,7 +339,7 @@ def test_rows_older_than_the_ones_drawn_are_counted_and_still_counted_on_their_w
     in only for a drawn instruction -- `recorded by` reads 2, not 5."""
     made = interaction_graph.picture(_rows(
         instructions=[_instruction(n, f"2026-01-01T00:00:0{9 - n}", "voice") for n in range(5)],
-        asks=[_ask(n, f"2026-01-01T00:00:0{9 - n}") for n in range(4)]), drawn=2)
+        asks=[_ask(n, f"2026-01-01T00:00:0{9 - n}") for n in range(4)]), drawn=2, singly=0)
 
     assert made.nodes[MANY]["label"] == "2 instructions"
     assert made.nodes[MANY_ASKED]["label"] == "2 questions"
@@ -409,7 +436,7 @@ def test_the_route_answers_a_graph_every_node_placed_and_styled(monkeypatch, que
     assert set(nodes) == {
         "harness", "nobody", "name:detail.client:editor-7", "instruction:ins-1",
         "question:ask-1", "name:responded_by:ada", "way:protocol", "way:voice",
-        "way:typed", "tool:echo", "instructions:unnamed", "project:alpha",
+        "way:typed", "tool:echo", "instruction:ins-2", "instruction:ins-3", "project:alpha",
         "chat:c-1", "session:s-1"}
     for node_id, node in nodes.items():
         held = node["metadata"]
@@ -432,7 +459,7 @@ def test_the_route_answers_a_graph_every_node_placed_and_styled(monkeypatch, que
     assert metadata["layout"] == layout
     # The two unnamed instructions, the consent question and the tool runs name nobody.
     assert (metadata["rows"], metadata["unnamed"]) == (8, 6)
-    assert metadata["counted"] == {"instructions": 2}
+    assert metadata["counted"] == {}
     assert metadata["not_drawn"] == {"instructions": 0, "questions": 0}
     assert metadata["caveat"] == interaction_graph.CAVEAT + "."
 
