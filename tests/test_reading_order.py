@@ -34,8 +34,8 @@ def _turn(n: int, client: str, by: str | None, chat: bool = True) -> tuple[dict,
             _answer(f"2026-01-01T00:02:0{n}", by))
 
 
-def _placed(rows) -> dict:
-    return reading_order.place(interaction_graph.as_graph(interaction_graph.picture(rows)))
+def _placed(rows, **how) -> dict:
+    return reading_order.place(interaction_graph.as_graph(interaction_graph.picture(rows, **how)))
 
 
 def _two_turns(chat: bool = True) -> dict:
@@ -89,7 +89,7 @@ def test_named_rows_come_first_then_rows_of_nobody_then_counted_rows():
         asks=[turn[1],
               _ask(5, "2026-01-01T00:00:05", context={"issued_by": "grace"}),
               _ask(6, "2026-01-01T00:00:06", "responded", {"instruction_id": "ins-4"})],
-        responses={"ask-1": turn[2], "ask-6": _answer("2026-01-01T00:00:07", "ada")}))
+        responses={"ask-1": turn[2], "ask-6": _answer("2026-01-01T00:00:07", "ada")}), singly=0)
 
     down = [found[node][1] for node in (
         "instruction:ins-1",      # a named turn
@@ -169,7 +169,7 @@ def test_no_two_nodes_of_a_reading_share_a_place_and_the_ends_of_an_edge_never_d
         asks=[turn[1], _ask(5, "2026-01-01T00:00:05"), _ask(6, "2026-01-01T00:00:06"),
               _ask(7, "2026-01-01T00:00:07", "responded", {"issued_by": "grace"})],
         responses={"ask-1": turn[2], "ask-7": _answer("2026-01-01T00:00:08", "ada")},
-        runs=[_run(1, "2026-01-01T00:00:09")]))
+        runs=[_run(1, "2026-01-01T00:00:09")]), singly=0)
 
     assert {UNANSWERING, NOBODY, MANY} <= set(found)
     for (a, where_a), (b, where_b) in itertools.combinations(found.items(), 2):

@@ -1383,9 +1383,11 @@ Each node's `metadata.column` says where it stands in that reading -- `who`,
 `metadata.label_at` the side its name is written on. There are two
 `nobody named` nodes: one at the start of the reading and one at its end,
 for answers. Instructions that name nobody, raised no question and came in
-no protocol session are one `instructions` node with `metadata.count`, when
-there are two or more; questions that name nobody on either side and that no
-instruction raised are one `questions` node likewise.
+no protocol session are each a node while they are among the newest of them;
+two or more older than those are one `instructions` node with
+`metadata.count`. Questions that name nobody on either side and that no
+instruction raised are drawn the same way, the older ones as one `questions`
+node.
 
 Rows that share both ends and a kind are one edge: `metadata.count` is how
 many, `metadata.size` a width from it, `metadata.hover` says the count, and
