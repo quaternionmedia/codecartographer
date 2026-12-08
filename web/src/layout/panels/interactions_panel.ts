@@ -1,8 +1,11 @@
 /**
  * Interactions Panel — who did what at the harness, and through which way in.
  *
- * Controls, not a canvas, and read-only. It shows what `/harness/interactions`
- * returned: which harness answered, a table of names by act and way in, a
+ * Controls, not a canvas, and read-only. It shows what `/harness/machines`
+ * returned, when the orchestrator's log names a machine: each machine with
+ * where its newest line leaves it, and the lines newest first. That is read
+ * from a file and is shown whether or not the harness answers. Under it, it
+ * shows what `/harness/interactions` returned: which harness answered, a table of names by act and way in, a
  * lane per act and way in counted over time, and the interactions newest
  * first. A row that names nobody says so; no element here answers a question
  * or starts anything at the harness.
@@ -13,8 +16,8 @@
  *
  * The reading is asked again on an interval while the panel is in the page,
  * and cleared when the panel leaves. While *follow the harness* is ticked and
- * the canvas holds the graph this panel drew, a reading that lists other rows
- * draws the graph again, as it was asked for, with the old one kept until the
+ * the canvas holds the graph this panel drew, a reading that lists other rows,
+ * or other lines for a machine, draws the graph again, as it was asked for, with the old one kept until the
  * new one arrives; the Graph panel is not brought forward for it. Unticked,
  * the graph stays as drawn and the panel says when the harness has moved on.
  */
@@ -28,9 +31,12 @@ import type { EstateMetadata } from '../../features/estate/provenance';
 import { heldBack, whenShown } from '../../features/estate/run_state';
 import {
   READING_ORDER, actShown, answersShown, cellLevel, detailAsked, edgeKey, followDue, followShown, instanceShown,
-  moreNamesShown, mostInACell, readingMark, staleShown, undatedShown, whoShown,
+  machinesMark, moreNamesShown, mostInACell, readingMark, staleShown, standsClass, standsShown, undatedShown,
+  whoShown,
 } from '../../features/estate/interactions';
-import type { Interaction, KeyLine, KeyedEdge, Lane, WhoRow } from '../../features/estate/interactions';
+import type {
+  Interaction, KeyLine, KeyedEdge, Lane, Machine, MachineLine, MachinesDocument, WhoRow,
+} from '../../features/estate/interactions';
 import '../../features/estate/estate.css';
 import './interactions_panel.css';
 
@@ -94,6 +100,50 @@ function interactionRow(found: Interaction): m.Children {
   ]);
 }
 
+function machineRow(found: Machine, own: boolean): m.Children {
+  return m('div.estate__row.interactions__machine', {
+    class: standsClass(found.stands),
+    'data-machine': found.name,
+    'data-stands': found.stands ?? '',
+    'data-own': own ? 'yes' : 'no',
+  }, [
+    m('span.estate__dot'),
+    m('span.estate__name', found.name),
+    m('span.estate__actions', m('span.estate-view__rung', standsShown(found.stands))),
+    own ? m('p.estate__detail', 'the harness this window reads') : null,
+    m('p.estate__role', [
+      found.since ? `since ${whenShown(found.since)}` : 'no line says here or away',
+      found.port_here ? ` · port ${found.port_here} here` : '',
+    ]),
+  ]);
+}
+
+function machineLine(found: MachineLine): m.Children {
+  return m('div.estate__row.interactions__line', { 'data-kind': found.kind, 'data-machine': found.machine }, [
+    m('span.estate__dot'),
+    m('span.estate__name', found.machine),
+    m('span.estate__actions', m('span.estate-view__rung', found.kind)),
+    m('p.estate__where', [
+      found.at ? whenShown(found.at) : 'no time recorded',
+      found.by ? [' — ', m('code', found.by)] : null,
+    ]),
+  ]);
+}
+
+/** The machines the orchestrator's log names, or nothing when it names none. */
+function machinesShown(reading: MachinesDocument | null): m.Children {
+  if (!reading || reading.machines.length === 0) return null;
+  return m('div.estate-view__section', { 'data-interactions': 'machines' }, [
+    m('h4.estate-view__heading', 'Machines'),
+    m('div.estate__rows', reading.machines.map((found) => machineRow(found, found.name === reading.this))),
+    m('div.estate__rows', reading.lines.rows.map(machineLine)),
+    reading.lines.more > 0
+      ? m('p.estate-view__hint.interactions__more-lines', `${reading.lines.more} older lines the log holds`)
+      : null,
+    m('p.estate-view__hint.interactions__machines-caveat', [reading.caveat, ' — ', m('code', reading.log.where)]),
+  ]);
+}
+
 /**
  * The key to the drawn graph's edges: a line in each colour an edge is drawn
  * in, with the kinds drawn in it, and the dash of a row that names nobody.
@@ -133,9 +183,10 @@ export function createInteractionsPanel(ctx: LayoutContext): m.Component {
   /** When the graph was last drawn again for the harness's rows, by this window's clock. */
   let followedAt: Date | null = null;
 
+  /** The rows the harness lists and the lines the log holds for each machine. */
   const markNow = (): string | null => {
     const reading = ctx.appState.state.interactionsReading;
-    return reading ? readingMark(reading) : null;
+    return reading ? `${readingMark(reading)}\n\n${machinesMark(ctx.appState.state.machinesReading)}` : null;
   };
 
   /**
@@ -166,7 +217,7 @@ export function createInteractionsPanel(ctx: LayoutContext): m.Component {
   const leave = () => {
     if (timer !== null) clearInterval(timer);
     timer = null;
-    ctx.appState.update({ interactionsReading: null, interactionsProblem: null });
+    ctx.appState.update({ interactionsReading: null, interactionsProblem: null, machinesReading: null });
   };
 
   const ask = () => {
@@ -177,13 +228,15 @@ export function createInteractionsPanel(ctx: LayoutContext): m.Component {
       return;
     }
     void ctx.actions.plot
-      .loadHarnessInteractions()
+      .loadHarnessMachines()
+      .catch(() => undefined)
+      .then(() => ctx.actions.plot.loadHarnessInteractions())
       .then(() => {
         const state = ctx.appState.state;
         const reading = state.interactionsReading;
         if (reading) readAt = new Date();
         const kind = (state.graphData?.metadata as EstateMetadata | undefined)?.kind;
-        if (reading && followDue(follow, kind, drawnMark, readingMark(reading), drawing)) {
+        if (reading && followDue(follow, kind, drawnMark, markNow() ?? '', drawing)) {
           void run(true).then((drew) => {
             if (drew) followedAt = new Date();
             m.redraw();
@@ -240,6 +293,8 @@ export function createInteractionsPanel(ctx: LayoutContext): m.Component {
           ? m('p.estate-view__pending', 'asking the harness…')
           : null,
 
+        machinesShown(state.machinesReading),
+
         reading
           ? m('div.estate-view__section', { 'data-interactions': 'graph' }, [
               m('button.estate-view__draw.interactions__draw', { onclick: draw }, 'draw as a graph'),
@@ -261,7 +316,7 @@ export function createInteractionsPanel(ctx: LayoutContext): m.Component {
               ]),
               drawn && follow && followedAt
                 ? m('p.estate-view__hint.interactions__followed',
-                    `drawn again ${followedAt.toLocaleTimeString()}, for rows the harness had not listed`)
+                    `drawn again ${followedAt.toLocaleTimeString()}, for rows or lines it had not been drawn with`)
                 : null,
               key ? keyShown(key) : null,
               stale ? m('p.estate-view__hint.interactions__stale', stale) : null,

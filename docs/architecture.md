@@ -83,6 +83,7 @@ codecarto/
 │   ├── harness_service.py         # harness rows -> lists with a held-back count, and a state per project
 │   ├── interaction_service.py     # harness rows and answers -> one list by time, with the way in and the name each carries
 │   ├── interaction_graph.py       # the same rows -> networkx -> GraphSerializer, a node per thing named and an edge per row
+│   ├── presence_service.py        # the orchestrator's log -> the machines it names, where each stands, and its lines
 │   ├── reading_order.py           # where the Reading Order layout puts each node: rows of a reading, or along the arrows
 │   ├── capability_service.py      # registry YAML -> networkx -> GraphSerializer
 │   ├── overview_service.py        # overview seam -> networkx -> GraphSerializer

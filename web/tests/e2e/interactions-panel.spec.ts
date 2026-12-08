@@ -559,7 +559,7 @@ test('followed, a reading that lists another row draws the graph again as it was
   await expect(page.locator('g.graph-node')).toHaveCount(14);
   expect(asked).toEqual(['Reading_Order all', 'Reading_Order all']);
   await page.locator('.lm_tab', { hasText: /Interactions/ }).click();
-  await expect(page.locator('.interactions__followed')).toContainText('for rows the harness had not listed');
+  await expect(page.locator('.interactions__followed')).toContainText('for rows or lines it had not been drawn with');
   await expect(page.locator('.interactions__stale')).toHaveCount(0);
 
   // Two more readings list the same rows, and nothing is asked for again.
@@ -631,4 +631,69 @@ test('a harness that does not answer the graph is the problem in the panel, and 
   await expect(problem).toHaveAttribute('data-kind', 'unreachable');
   await expect(problem).toContainText('dashboard --start harness');
   await expect(page.locator('g.graph-node')).toHaveCount(0);
+});
+
+const machine = (over: Record<string, unknown> = {}) => ({
+  name: 'stage-left', stands: 'here', since: '2026-01-01T00:00:04+00:00', port_here: 5001, lines: 2,
+  last: '2026-01-01T00:00:04+00:00', ...over,
+});
+const logLine = (kind: string, at: string) => ({
+  at: `2026-01-01T00:00:${at}+00:00`, kind, by: 'watch', machine: 'stage-left', version: '0.0.1', detail: {},
+});
+
+/** What `/harness/machines` answers for one machine and its lines, newest first. */
+function machinesReading(found: Record<string, unknown>, kinds: string[]) {
+  const rows = kinds.map((kind, index) => logLine(kind, String(10 + kinds.length - index)));
+  return {
+    log: { where: 'events.jsonl', found: true, problem: '', remedy: '', unread: 0 },
+    this: 'stage-left',
+    machines: [machine(found)],
+    lines: { rows, shown: rows.length, more: 0 },
+    caveat: 'each line is as the log holds it',
+  };
+}
+
+test('a machine the log names is listed with where it stands, and a new line draws the graph again', async ({ page }) => {
+  // Mutations: leave the machines out of the mark the graph is followed by --
+  // a machine leaves and the graph is asked for once; drop `standsClass` from
+  // the machine's row -- a machine that is here has no live dot; show the
+  // section for a log that names no machine -- covered by every other test
+  // here, whose window has none.
+  test.setTimeout(90_000);
+  let read = 0;
+  let drawn = 0;
+  await page.route('**/harness/gjgf*', (route) => {
+    drawn += 1;
+    return route.fulfill(graphAnswer);
+  });
+  await page.route('**/harness/machines*', (route) => {
+    read += 1;
+    return route.fulfill(envelope(read === 1
+      ? machinesReading({}, ['arrived', 'expected'])
+      : machinesReading({ stands: 'away', lines: 3 }, ['left', 'arrived', 'expected'])));
+  });
+  await openInteractions(page, level(8));
+
+  const section = page.locator('[data-interactions="machines"]');
+  const listed = section.locator('.interactions__machine');
+  await expect(listed).toHaveAttribute('data-machine', 'stage-left', { timeout: SETTLED });
+  await expect(listed).toHaveAttribute('data-stands', 'here');
+  await expect(listed).toHaveAttribute('data-own', 'yes');
+  await expect(listed).toHaveClass(/is-live/);
+  await expect(section.locator('.interactions__line')).toHaveCount(2);
+  await page.locator('.interactions__draw').click();
+  await expect(page.locator('g.graph-node').first()).toBeVisible({ timeout: SETTLED });
+  expect(drawn).toBe(1);
+
+  // The panel reads again on its interval; the log holds a line more.
+  await expect.poll(() => drawn, { timeout: 40_000 }).toBe(2);
+  await page.locator('.lm_tab', { hasText: /Interactions/ }).click();
+  await expect(listed).toHaveAttribute('data-stands', 'away');
+  await expect(listed).toHaveClass(/is-down/);
+  await expect(section.locator('.interactions__line').first()).toHaveAttribute('data-kind', 'left');
+
+  // Two more readings hold the same lines, and nothing is asked for again.
+  const then = read;
+  await expect.poll(() => read, { timeout: 40_000 }).toBeGreaterThan(then + 1);
+  expect(drawn).toBe(2);
 });

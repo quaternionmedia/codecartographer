@@ -73,6 +73,62 @@ export interface InteractionsDocument {
   caveat: string;
 }
 
+/** One machine of `/harness/machines`: a name the orchestrator's log gives. */
+export interface Machine {
+  name: string;
+  /** `here`, `away`, `expected`, or null when no line says. */
+  stands: string | null;
+  since: string | null;
+  port_here: number | null;
+  lines: number;
+  last: string | null;
+}
+
+/** One line of the orchestrator's log that names a machine. */
+export interface MachineLine {
+  at: string | null;
+  kind: string;
+  by: string | null;
+  machine: string;
+  version: unknown;
+  detail: Record<string, unknown>;
+}
+
+/** What `/harness/machines` returns. */
+export interface MachinesDocument {
+  log: { where: string; found: boolean; problem: string; remedy: string; unread: number };
+  /** The machine whose harness this window reads, or null. */
+  this: string | null;
+  machines: Machine[];
+  lines: { rows: MachineLine[]; shown: number; more: number };
+  caveat: string;
+}
+
+/** Where a machine stands, in the words a panel shows. */
+export function standsShown(stands: string | null | undefined): string {
+  if (stands === 'here') return 'here';
+  if (stands === 'away') return 'away';
+  if (stands === 'expected') return 'expected, not seen';
+  return 'not said';
+}
+
+/** The row class for where a machine stands: live, down, or neither. */
+export function standsClass(stands: string | null | undefined): string {
+  if (stands === 'here') return 'is-live';
+  if (stands === 'away') return 'is-down';
+  return '';
+}
+
+/**
+ * One string for what a reading of the machines lists: how many lines each
+ * machine has and where it stands. Two readings share it only when no line
+ * that names a machine was written between them. '' for no reading.
+ */
+export function machinesMark(reading: MachinesDocument | null | undefined): string {
+  if (!reading) return '';
+  return reading.machines.map((machine) => `${machine.name} ${machine.lines} ${machine.stands ?? ''}`).join('\n');
+}
+
 /** What a panel says in place of a name when a row carries none. */
 export const NOBODY = 'nobody named';
 

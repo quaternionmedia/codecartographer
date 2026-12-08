@@ -61,6 +61,8 @@ ESTATE_SERVICES = (
     "codecarto/services/answer_service.py",
     "codecarto/services/interaction_service.py",
     "codecarto/services/interaction_graph.py",
+    # Reads the orchestrator's log, a file, and writes none.
+    "codecarto/services/presence_service.py",
     "codecarto/services/designer_service.py",
     "codecarto/services/thread_service.py",
     "codecarto/services/coverage_service.py",

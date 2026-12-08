@@ -625,6 +625,19 @@ export class PlotActions {
   }
 
   /**
+   * The machines the orchestrator's log names. Draws nothing. A read that
+   * fails leaves no reading and holds no problem: the interactions' own read
+   * says when this window's server is not answering.
+   */
+  async loadHarnessMachines(): Promise<void> {
+    const found = await EstateService.harnessMachines(this.stateController.api.harness);
+    this.stateController.update({
+      machinesReading: isProblem(found) ? null : found.document,
+    } as unknown as Patch<ICellState>);
+    this.stateController.redraw();
+  }
+
+  /**
    * The harness's interactions as a graph, on the canvas. Resolves whether it
    * drew (`_draw`). With `keep`, the graph on the canvas stays until the new
    * one arrives, and stays if none does.

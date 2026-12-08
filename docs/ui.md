@@ -460,9 +460,15 @@ row that names nobody is counted as naming nobody, with a hollow dot. *Over
 time* is a lane for each act and way in, shaded by how many fall in each
 equal span between the oldest and the newest read. *Newest first* lists
 instructions, questions, answers and tool runs as one list. A name is shown
-as the harness holds it, beside the field it was read from; the panel names
-no machine and no account, because the harness's rows hold none. The panel
-is read-only.
+as the harness holds it, beside the field it was read from; the harness's
+rows name no machine and no account. The panel is read-only.
+
+*Machines* is above them where the orchestrator's log names one: each
+machine with where its newest line leaves it, here, away or expected, and
+the log's lines newest first. It is read from a file, so it is shown when
+the harness does not answer. In a window the orchestrator opened on one
+machine's harness, that machine alone is listed and is marked as the harness
+this window reads.
 
 *draw as a graph* draws the same rows in the Graph panel, in reading order
 and with every name written, whatever Graph Settings holds. Left to right:
@@ -471,7 +477,11 @@ is one straight row. The way an instruction came in is written before its
 text, and its project, session, chat and turn are on its hover. Rows stand
 close, and a harness with many of them is drawn as blocks of rows side by
 side, read top to bottom and then block by block; the rows one name starts
-stay in one block while a block can hold them.
+stay in one block while a block can hold them. A machine the log names
+stands above every name, in one look while it is here and another once it
+is away, with its lines to its right, oldest at the top, each joined by a
+line coloured by whether it says here or away. With *follow the harness*
+ticked, a new line draws the graph again as a new row does.
 
 With *with sources, projects and sessions as nodes* ticked, the button draws
 those as nodes as well: a turn's chat and session tucked under its row, the

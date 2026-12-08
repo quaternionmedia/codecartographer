@@ -1175,6 +1175,23 @@ says how many answers were read and how many were not, since each is one
 read of the harness. `unread_lists` names each list the harness would not
 serve. The route reads the harness and posts nothing to it.
 
+### GET `/harness/machines`
+
+The machines the orchestrator's log names. The log is a file on the machine
+this window runs on, one line of JSON for each thing `qm orchestrator` did;
+`QM_ORCHESTRATOR_EVENTS` names it. `log` carries `where`, `found`, a
+`problem` and a `remedy` when the file is not there, and `unread`, the lines
+that are not a JSON object with a kind. `machines` lists each name with
+`stands` (`here`, `away`, `expected` or null, as its newest line that says
+leaves it), `since`, `port_here`, `lines` and `last`. `lines` carries `rows`,
+`shown` and `more`, newest first: each line that names a machine, with `at`,
+`kind`, `by`, `machine`, `version` and `detail` as the log holds them. `this`
+is the machine whose harness this window reads, by the newest `opened` line
+whose `detail.port_here` is the port of the harness's address; with a name,
+only that machine and its lines are returned. The route reads the file and
+asks no server, so it answers when the harness does not. What it cannot say:
+that a machine is reachable now.
+
 ### GET `/harness/threads?source=&titled=`
 
 The conversations the harness's archive lists, in the archive's order.
@@ -1388,9 +1405,17 @@ would make a column much taller than a canvas is wide they wrap into blocks
 side by side, each block the four columns again. The rows one name starts
 stay in one block while a block can hold them.
 
+Where the orchestrator's log names a machine, each one is a node at the
+start of the reading, above every name, of kind `machine here`, `machine
+away` or `machine` by where its newest line leaves it. Its newest lines are
+nodes in the `instruction` column, oldest at the top, of kind `came`, `went`
+or `line`, each named by the line's kind and its time and joined to the
+machine by an edge of that kind. `/harness/machines` says which machines are
+read.
+
 The graph `metadata` carries `kind` (`interactions`), `names` (`true`: the
-canvas draws every name), `detail` (`all` or `rows`), `source`, `instance`, `rows`, `unnamed`, `counted`,
-`not_drawn`, `answers`, `may_hold_more` and the `caveat` to read before the
+canvas draws every name), `detail` (`all` or `rows`), `source`, `instance`, `rows`, `unnamed`, `machines`,
+`counted`, `not_drawn`, `answers`, `may_hold_more` and the `caveat` to read before the
 shape. A harness that is not answering is `unreachable` and no graph; a
 layout nobody registered is `unreadable`. The route reads the harness and
 posts nothing to it.

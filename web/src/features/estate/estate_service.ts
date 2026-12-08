@@ -183,6 +183,11 @@ export class EstateService {
     return read(get, `${harnessUrl}/interactions`);
   }
 
+  /** The machines the orchestrator's log names, read by the server. */
+  public static harnessMachines(harnessUrl: string): Promise<SeamOutcome> {
+    return read(get, `${harnessUrl}/machines`);
+  }
+
   /** The harness's interactions as a graph, laid out by the server. */
   public static harnessGraph(harnessUrl: string, request: DrawRequest = {}): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/gjgf${query({
