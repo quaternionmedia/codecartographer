@@ -10,7 +10,7 @@ import type { TopologyChoices, TopologyProblem } from '../services/topology_serv
 import type { SeamProblem } from '../features/estate/seam_client';
 import type { CapabilitiesDocument, OverviewDocument, SeamsDocument } from '../features/estate/estate_service';
 import type { HarnessDocument } from '../features/estate/run_state';
-import type { InteractionsDocument } from '../features/estate/interactions';
+import type { InteractionsDocument, MachinesDocument } from '../features/estate/interactions';
 import type { DesignerDocument } from '../features/estate/designer';
 import type { ShowSubjectsDocument, ShowViewsDocument } from '../features/show/show_service';
 import type { ShowAddress } from '../features/show/show_address';
@@ -66,6 +66,9 @@ export interface ICellState {
    *  not in the page. */
   interactionsReading: InteractionsDocument | null;
   interactionsProblem: SeamProblem | null;
+  /** The machines the orchestrator's log names, or null while the
+   *  Interactions panel is not in the page or the log was not read. */
+  machinesReading: MachinesDocument | null;
   /** Every shape the harness declares, or null before the Designer panel asked. */
   designerReading: DesignerDocument | null;
   designerProblem: SeamProblem | null;
@@ -136,6 +139,7 @@ export class CellState implements ICellState {
   public harnessProblem: SeamProblem | null = null;
   public interactionsReading: InteractionsDocument | null = null;
   public interactionsProblem: SeamProblem | null = null;
+  public machinesReading: MachinesDocument | null = null;
   public designerReading: DesignerDocument | null = null;
   public designerProblem: SeamProblem | null = null;
   public composeProblem: SeamProblem | null = null;

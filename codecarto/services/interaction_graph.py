@@ -15,6 +15,7 @@ goes through.
     question        --for-->          project        when no drawn instruction raised it
     nobody          --ran-->          tool           counted
     source | tool   --recorded by-->  harness        counted
+    machine         --arrived-->      line           one line of the orchestrator's log
 
 The first four are the reading: who, what they asked for, the question it
 raised, who answered. Each node says which column of that reading it stands
@@ -50,9 +51,18 @@ A question is joined to its instruction by the instruction's
 is the one edge no single field states: every row read is the one harness's,
 and a source and a tool are joined to it.
 
-What this cannot do: draw a machine, an address or an account, because no
-field read holds one; say whether a name is a person's or a program's; or
-draw time. Instructions and questions are read newest first up to `DRAWN`
+**Given the orchestrator's log** (`presence`, what
+`presence_service.gather` returns), each machine it names stands at the start
+of the reading, above every name, drawn as what its newest line says of it:
+here, away, or neither said. Each of its newest `presence_service.DRAWN`
+lines is a node in the instruction column, oldest at the top, named by its
+kind and the time on this machine's clock, and joined to the machine by an
+edge of that kind. A machine and its lines are the log's and no row of the
+harness: nothing joins them to an instruction.
+
+What this cannot do: draw an address or an account, because no field read
+holds one, or a machine the log does not name; say whether a name is a
+person's or a program's; or draw time across rows. Instructions and questions are read newest first up to `DRAWN`
 each, and the rest are counted in the metadata.
 """
 
@@ -60,9 +70,10 @@ from __future__ import annotations
 
 import html
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
-from codecarto.services import interaction_service
+from codecarto.services import interaction_service, presence_service
 from codecarto.services.interaction_service import Rows
 from codecarto.services.reading_order import (ANSWERER, BENEATH, HEAD, INSTRUCTION_COLUMN,
                                               OVER, QUESTION_COLUMN, UNDER, WHO)
@@ -96,6 +107,13 @@ UNNAMED_STYLE = "dashed"
 NAME, NOBODY, WAY, INSTRUCTION, QUESTION = "name", "nobody named", "way in", "instruction", "question"
 TOOL, PROJECT, HARNESS, SESSION, CHAT = "tool", "project", "harness", "session", "chat"
 INSTRUCTIONS, QUESTIONS = "instructions", "questions"
+MACHINE_HERE, MACHINE_AWAY, MACHINE = "machine here", "machine away", "machine"
+CAME, WENT, LINE = "came", "went", "line"
+
+# A machine by where its newest line says it stands, and a line by where it
+# leaves the machine. A line that says neither is a `line`.
+MACHINE_KIND = {presence_service.HERE: MACHINE_HERE, presence_service.AWAY: MACHINE_AWAY}
+LINE_KIND = {presence_service.HERE: CAME, presence_service.AWAY: WENT}
 
 # A node's `kind` -> the node `type` the palette names, the join
 # `topology_service.KIND_TO_TYPE` makes. The path a turn takes alternates
@@ -106,6 +124,10 @@ KIND_TO_TYPE = {
     QUESTION: "Gate", QUESTIONS: "Gate",
     WAY: "Output", SESSION: "Output", CHAT: "Output",
     HARNESS: "Store", PROJECT: "Store",
+    # Here is the look of what a row is recorded by; away, of what a row ends at.
+    MACHINE_HERE: "Store", CAME: "Store",
+    MACHINE_AWAY: "Output", WENT: "Output",
+    MACHINE: "Gate", LINE: "Gate",
 }
 
 # Where each kind stands in the reading, and the side its name goes on so no
@@ -117,12 +139,23 @@ PLACED = {
     HARNESS: (HEAD, "right"), WAY: (OVER, "right"),
     TOOL: (UNDER, "below"), PROJECT: (UNDER, "below"),
     CHAT: (BENEATH, "below"), SESSION: (BENEATH, "below"),
+    MACHINE_HERE: (WHO, "left"), MACHINE_AWAY: (WHO, "left"), MACHINE: (WHO, "left"),
+    CAME: (INSTRUCTION_COLUMN, "above"), WENT: (INSTRUCTION_COLUMN, "above"),
+    LINE: (INSTRUCTION_COLUMN, "above"),
 }
 
 # The colour of each edge of the reading, as `topology_service.COLOURS` gives
 # a relation its own. Every other edge is the one grey.
 COLOURS = {"instructed": "#6db2ff", "asked": "#e0c069", "answered": "#5ac8b0"}
 OTHER_COLOUR = "#6b7480"
+
+# A line of the log by where it leaves its machine: the same colour for every
+# kind that says here, and one for every kind that says away.
+CAME_COLOUR, WENT_COLOUR = "#7bd88f", "#e06c75"
+STANDS_COLOUR = {presence_service.HERE: CAME_COLOUR, presence_service.AWAY: WENT_COLOUR}
+
+MACHINE_RANK = -1
+"""Above every name: `reading_order` puts the least rank first."""
 
 NOBODY_ID = "nobody"
 NOBODY_ANSWERED_ID = "nobody:answered"
@@ -155,6 +188,13 @@ ROWS_CAVEAT = ("Read left to right: who, the instruction with the way it came "
                "machine, an address or an account: no field read holds one")
 
 
+NO_MACHINE = "No node is a machine, an address or an account: no field read holds one"
+MACHINES = ("A machine is a name the orchestrator's log gives, drawn as its "
+            "newest line leaves it, and each node joined to it is one line of "
+            "that log, oldest at the top. No row of the harness names a "
+            "machine, an address or an account")
+
+
 @dataclass
 class Picture:
     """Nodes and edges, before a graph library or a layout sees them."""
@@ -169,6 +209,12 @@ class Picture:
 
     detail: str = ALL
     """`ALL`, or `ROWS` for the reading alone."""
+
+    machines: list[dict[str, Any]] = field(default_factory=list)
+    """Each machine drawn, as `presence_service.machines` gives it."""
+
+    colours: dict[str, str] = field(default_factory=dict)
+    """The colour of an edge kind that `COLOURS` does not name."""
 
     @property
     def rows_only(self) -> bool:
@@ -371,9 +417,49 @@ def _question(made: Picture, row: dict[str, Any], seen: dict[str, Any],
                   "answered", f"answered {answer['what']}")
 
 
-def picture(rows: Rows, drawn: int = DRAWN, detail: str = ALL) -> Picture:
+def _clock(at: Any) -> str:
+    """A line's time on this machine's clock, or '' when it carries none."""
+    seconds = interaction_service.moment(at)
+    return datetime.fromtimestamp(seconds).strftime("%H:%M:%S") if seconds is not None else ""
+
+
+def _machines(made: Picture, presence: dict[str, Any]) -> None:
+    """Each machine the log names, and its newest lines oldest first."""
+    made.machines = presence_service.machines(presence["lines"])
+    for machine in made.machines:
+        name = machine["name"]
+        stands = machine["stands"]
+        said = {presence_service.HERE: "here", presence_service.AWAY: "away"}.get(
+            stands, "not said to be here or away")
+        node = made.node(
+            f"machine:{name}", MACHINE_KIND.get(stands, MACHINE), name,
+            f"machine {name} -- {said}"
+            + (f" since {machine['since']}" if machine["since"] else "")
+            + " -- as the orchestrator's log gives it",
+            stands=stands, rank=MACHINE_RANK)
+        own = [line for line in presence["lines"] if line["machine"] == name]
+        made.not_drawn["lines"] = (made.not_drawn.get("lines", 0)
+                                   + max(0, len(own) - presence_service.DRAWN))
+        for index, line in enumerate(own[-presence_service.DRAWN:]):
+            leaves = presence_service.STANDS.get(line["kind"])
+            clock = _clock(line["at"])
+            told = ", ".join(f"{key} {value}" for key, value in sorted(line["detail"].items()))
+            event = made.node(
+                f"line:{name}:{index}", LINE_KIND.get(leaves, LINE),
+                f"{line['kind']} {clock}".strip(),
+                f"{name} {line['kind']} at {line['at']} -- written by `{line['by']}`"
+                + (f" -- {told}" if told else ""),
+                at=line["at"], rank=MACHINE_RANK)
+            made.colours[line["kind"]] = STANDS_COLOUR.get(leaves, OTHER_COLOUR)
+            made.edge(node, event, line["kind"])
+
+
+def picture(rows: Rows, drawn: int = DRAWN, detail: str = ALL,
+            presence: dict[str, Any] | None = None) -> Picture:
     """The rows as nodes and edges. Reads nothing and lays out nothing."""
     made = Picture(detail=detail)
+    if presence and presence.get("lines"):
+        _machines(made, presence)
     harness = None if made.rows_only else _harness(made, rows)
 
     consents = {str(row["consent_request_id"]): str(row.get("id"))
@@ -425,7 +511,7 @@ def as_graph(made: Picture, source: str = ""):
             source_id, target_id, key=kind, label=kind, kind=kind,
             # `count`, never `weight`: a layout reads `weight` as a distance.
             count=count, size=_width(count, most),
-            color=COLOURS.get(kind, OTHER_COLOUR),
+            color=COLOURS.get(kind) or made.colours.get(kind, OTHER_COLOUR),
             style=NAMED_STYLE if edge["named"] else UNNAMED_STYLE,
             named=edge["named"], hover=said, title=said)
     return graph
@@ -434,6 +520,8 @@ def as_graph(made: Picture, source: str = ""):
 def caveat(rows: Rows, made: Picture) -> str:
     """The sentence a reader needs before believing the shape."""
     parts = [ROWS_CAVEAT if made.rows_only else CAVEAT]
+    if made.machines:
+        parts[0] = parts[0].replace(NO_MACHINE, MACHINES)
     held = [f"{count} older {what}" for what, count in made.not_drawn.items() if count]
     if held:
         parts.append(f"Not drawn: {', '.join(held)}")
@@ -466,6 +554,7 @@ def metadata(rows: Rows, made: Picture, options: Any = None) -> dict[str, Any]:
         "instance": interaction_service.instance(rows.health),
         "rows": len(found),
         "unnamed": sum(1 for row in found if not row["who"]),
+        "machines": list(made.machines),
         "counted": dict(made.counted),
         "not_drawn": dict(made.not_drawn),
         "answers": dict(rows.answers),

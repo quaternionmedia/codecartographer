@@ -11,7 +11,7 @@ import { test } from 'node:test';
 
 import {
   NOBODY, actShown, answersShown, cellLevel, followDue, followShown, instanceShown, moreNamesShown, mostInACell,
-  readingMark, undatedShown, whoShown,
+  machinesMark, readingMark, standsClass, standsShown, undatedShown, whoShown,
 } from '../../dist-pure/features/estate/interactions.js';
 
 test('a row that names nobody is worded as naming nobody, never as a blank', () => {
@@ -127,4 +127,33 @@ test('the hint says whether the graph follows the harness or stays as drawn', ()
   // says the graph is drawn again.
   assert.match(followShown(true), /drawn again when the rows the harness lists change/);
   assert.match(followShown(false), /stays as drawn until it is drawn again/);
+});
+
+const MACHINE = { name: 'stage-left', stands: 'here', since: null, port_here: 5001, lines: 3, last: null };
+const machines = (found) => ({ machines: found });
+
+test('where a machine stands is worded and marked, and a machine no line places is neither live nor down', () => {
+  // Mutations: word `expected` as `here` -- a machine nobody has seen is
+  // listed as present; give an unplaced machine the live class -- its dot is
+  // the one a machine that is here carries.
+  assert.equal(standsShown('here'), 'here');
+  assert.equal(standsShown('away'), 'away');
+  assert.equal(standsShown('expected'), 'expected, not seen');
+  assert.equal(standsShown(null), 'not said');
+  assert.equal(standsClass('here'), 'is-live');
+  assert.equal(standsClass('away'), 'is-down');
+  assert.equal(standsClass('expected'), '');
+  assert.equal(standsClass(undefined), '');
+});
+
+test('two readings of the machines share a mark only when no line was written between them', () => {
+  // Mutations: mark by name alone -- a machine that leaves draws nothing
+  // again; leave the count out -- a restart, which leaves it here, is not seen.
+  const mark = machinesMark(machines([MACHINE]));
+  assert.equal(machinesMark(machines([{ ...MACHINE }])), mark);
+  assert.notEqual(machinesMark(machines([{ ...MACHINE, stands: 'away' }])), mark);
+  assert.notEqual(machinesMark(machines([{ ...MACHINE, lines: 4 }])), mark);
+  assert.notEqual(machinesMark(machines([MACHINE, { ...MACHINE, name: 'stage-right' }])), mark);
+  assert.equal(machinesMark(null), '');
+  assert.equal(machinesMark(machines([])), '');
 });

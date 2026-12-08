@@ -9,6 +9,8 @@
 - `/harness/gjgf` -- those interactions as `GraphData`, the graph format
   every other plot here produces, so the page draws them on the one canvas
   with the same layouts, palettes and menu.
+- `/harness/machines` -- the machines the orchestrator's log names, where
+  each stands by its newest line, and the lines newest first.
 - `/harness/threads` -- the conversations the harness's archive lists, in its
   order, narrowed by a source and a text when given and cut to the rows a
   panel shows, with what the archive says of itself.
@@ -66,6 +68,7 @@ from codecarto.services import (answer_service, change_service, coverage_service
                                 harness_service,
                                 surface_service,
                                 instruct_service, interaction_graph, interaction_service,
+                                presence_service,
                                 queue_service, thread_service, tool_service)
 from codecarto.util.utilities import generate_return
 
@@ -178,7 +181,7 @@ def harness_gjgf(
     if not rows.answering:
         return generate_return(results=rows.unreachable())
     options = PlotOptions(layout=layout, palette_id=palette_id, type="d3")
-    made = interaction_graph.picture(rows, detail=detail)
+    made = interaction_graph.picture(rows, detail=detail, presence=presence_service.gather())
     try:
         graph = interaction_graph.as_gjgf(made, options, rows.health.where)
     except ValueError as error:
@@ -188,6 +191,16 @@ def harness_gjgf(
         "graph": graph,
         "metadata": interaction_graph.metadata(rows, made, options),
     })
+
+
+@HarnessRouter.get("/machines")
+def harness_machines() -> dict[str, Any]:
+    """The machines the orchestrator's log names, and its lines newest first.
+
+    Reads a file on this machine and no server, so it answers when the
+    harness does not. A plain `def`, so the read runs in the threadpool.
+    """
+    return generate_return(results=presence_service.read())
 
 
 @HarnessRouter.get("/threads")
