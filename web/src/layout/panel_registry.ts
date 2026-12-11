@@ -28,6 +28,7 @@ import { createTopologyPanel } from './panels/topology_panel';
 import { createEstatePanel } from './panels/estate_panel';
 import { createCapabilitiesPanel } from './panels/capabilities_panel';
 import { createHarnessPanel } from './panels/harness_panel';
+import { createVoicePanel } from './panels/voice_panel';
 import { createInteractionsPanel } from './panels/interactions_panel';
 import { createCoveragePanel } from './panels/coverage_panel';
 import { createThreadsPanel } from './panels/threads_panel';
@@ -44,6 +45,8 @@ export type DockPanelId =
   | 'estate-panel' | 'topology-panel' | 'capabilities-panel' | 'overview-panel'
   // What the harness is running and asking, read-only.
   | 'harness-panel'
+  // joe's Voice window, in a frame: the harness answered and instructed aloud.
+  | 'voice-panel'
   // Who did what at the harness, through which way in, read-only.
   | 'interactions-panel'
   // A conversation from the harness's archive, its turns drawn, read-only.
@@ -118,6 +121,15 @@ const PANEL_DEFINITIONS: readonly PanelDefinition[] = [
     config: { type: 'component', componentType: 'harness-panel', id: 'harness-panel', title: '⥁ Harness', isClosable: true },
     overflow: 'auto',
     mount: (ctx, el) => m.mount(el, createHarnessPanel(ctx)),
+  },
+  {
+    id: 'voice-panel',
+    menuLabel: 'Voice',
+    group: 'harness',
+    answers: 'Talking with the harness: joe\'s own window, where a question is answered and an instruction given aloud.',
+    config: { type: 'component', componentType: 'voice-panel', id: 'voice-panel', title: '∿ Voice', isClosable: true },
+    overflow: 'hidden',
+    mount: (ctx, el) => m.mount(el, createVoicePanel(ctx)),
   },
   {
     id: 'interactions-panel',

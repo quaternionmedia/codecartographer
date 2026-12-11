@@ -70,6 +70,7 @@ ESTATE_SERVICES = (
     "codecarto/services/queue_service.py",
     "codecarto/services/change_service.py",
     "codecarto/services/tool_service.py",
+    "codecarto/services/speech_service.py",
     # Relays one design to the harness and keeps none.
     "codecarto/services/compose_service.py",
     "codecarto/services/reading_order.py",
@@ -97,6 +98,7 @@ ESTATE_PANELS = (
     "web/src/layout/panels/interactions_panel.ts",
     "web/src/features/estate/interactions.ts",
     "web/src/features/estate/instruct.ts",
+    "web/src/layout/panels/voice_panel.ts",
     "web/src/layout/panels/threads_panel.ts",
     "web/src/layout/panels/coverage_panel.ts",
     "web/src/features/estate/coverage.ts",

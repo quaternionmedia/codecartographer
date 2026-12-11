@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from codecarto.services import capability_service, overview_service, qmcp_client
+from codecarto.services import capability_service, overview_service, qmcp_client, speech_service
 
 # Where the prose reader answers. Root two, the fourth constant in
 # `governance/qm/ci/dashboard.py`'s allocation -- a memory aid and not a claim,
@@ -193,6 +193,13 @@ def probe_prose() -> Identity:
                                                  document.get("status") or ""))
 
 
+def probe_speech() -> Identity:
+    """joe, the speech engine, identified by its own health document."""
+    found = speech_service.identify()
+    return Identity(found.ok, found.where, detail=found.detail,
+                    problem=found.problem, remedy=found.remedy)
+
+
 def probe_families(corpus: Path | str | None = None) -> Identity:
     """The families document the showgraphs are drawn from."""
     from codecarto.services import show_service
@@ -236,6 +243,10 @@ SEAMS: tuple[Seam, ...] = (
          panel="show-panel"),
     Seam("prose", "the archive's conversations, read as topics", probe_prose,
          routes=(), panel=""),
+    Seam("speech", "talking with the harness aloud, in joe's own window",
+         probe_speech,
+         routes=("/estate/voice",),
+         panel="voice-panel"),
 )
 
 BY_NAME = {s.name: s for s in SEAMS}

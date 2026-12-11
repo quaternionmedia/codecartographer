@@ -88,6 +88,7 @@ codecarto/
 │   ├── capability_service.py      # registry YAML -> networkx -> GraphSerializer
 │   ├── overview_service.py        # overview seam -> networkx -> GraphSerializer
 │   ├── estate_service.py          # the seam registry: identity probes, the liveness table
+│   ├── speech_service.py          # joe: whether it is there, and where the window a person talks in is
 │   ├── construct_service.py       # what a node *is* across languages; the chrestomathy
 │   ├── cargo_service.py           # manifests + what cargo recorded -> networkx; never runs cargo
 │   └── parsers/
@@ -551,6 +552,7 @@ what displays it. `tests/test_boundaries.py` checks the rules below.
 | **Capabilities** (`/capabilities`) | the corpus's registry states claims; this backend counts nothing but the rungs naming no evidence, and lays out | nothing here; the registry is the corpus's file at the governance pin | the canvas; the panel lists the claims as stated, with who stated them and when |
 | **Overview** (`/overview`) | dossier builds masthead figures and sections from its database and writes them as a seam; this backend draws the one relation the seam states (a section lists a subject) and lays out | dossier's seam file — a snapshot; this window reads it and never writes it | the canvas; the panel shows the masthead as written, with the producer's own `note` beside each figure, and when the reading was made |
 | **Liveness** (`/estate/seams`) | this backend probes each seam for a document whose shape it knows | nothing | the Estate panel, one row per seam, the server's `ok` and the server's sentence |
+| **Voice** (`/estate/voice`) | joe hears, asks and transcribes; this backend finds the page joe serves for that | nothing here; joe keeps what was said | joe's own page, in a frame in the Voice panel |
 | **Cargo workspaces** (`/cargo`) | cargo resolves the workspace and rustc checks it, when a person runs `codecarto cargo record`; this backend reads the manifests and those documents, counts diagnostics per target, measures each recorded link map's region use, and lays out | the two documents, in the workspace's own `target/codecarto/`, written on a person's command; nothing on this side | the canvas; the Cargo panel names the engine that answered and each document's age and staleness |
 | **Chrestomathy** (`/lexicon/chrestomathy`) | nothing new: the hand-authored construct vocabulary and lexicons are read and laid out | the YAML files, shipped in the package | the canvas, tokens coloured from the one layer ramp; the panel's table, a language with no spelling included |
 
