@@ -18,7 +18,7 @@ for the same mechanical reason -- the front end's request handler treats a
 non-200 envelope as a fault in this service -- and for the honest one: an estate
 with nothing up is not an error in the window looking at it.
 
-**ONE ROW HAS A ROUTE OF ITS OWN.** The speech seam is drawn by its own page,
+**One row has a route of its own.** The speech seam is drawn by its own page,
 in a frame, and `/estate/voice` says where that page is.
 
 WHAT THIS CANNOT DO. Start anything, or say a seam's content is current. It
