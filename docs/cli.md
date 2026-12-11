@@ -567,6 +567,7 @@ reads one this table does not name, or this table names one nothing reads.
 | `MONGODB_URI` | `/db`, the caches | Mounts the graphbase routes under `/db` and adds MongoDB behind the cache; both off |
 | `QMCP_URL` | `/topology`, `/estate` | Where the harness (qmcp) answers; `http://127.0.0.1:3141` |
 | `QM_ORCHESTRATOR_EVENTS` | `/harness/machines`, `/harness/gjgf` | The orchestrator's log the machines are read from; `.qm/orchestrator-events.jsonl` in the home directory |
+| `JOE_URL` | `/estate` | Where joe answers, as the browser reaches it; `http://127.0.0.1:1059` |
 | `LOOKSATWORDS_URL` | `/estate` | Where looksatwords answers; `http://127.0.0.1:1414` |
 | `DOSSIER_OVERVIEW_SEAM` | `/overview`, `/estate` | The overview seam file read when a request names none; `overview.json` in the working directory |
 | `PAM_LOG_FILE` | `/pam` | The log the PAM monitor tails; the first readable of `/var/log/auth.log`, `secure`, `messages`, `syslog` |

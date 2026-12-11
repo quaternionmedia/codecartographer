@@ -1030,10 +1030,19 @@ Every seam this window reads, probed once, as rows: `name`, `role`, `ok`,
 `where`, `schema`, `detail`, `problem`, `remedy`, `routes`, `panel`. `ok` means
 the far side answered with the shape this window expects — the harness's
 encoding document, its plane's list of shapes, the registry file's
-`capabilities` list — not that a port
+`capabilities` list, what joe says it is allowed — not that a port
 answered; *something answered and it was not the harness* is its own `problem`.
 `live` counts the identified rows and `caveat` is the sentence to read first.
 Always 200: an estate with nothing up is not a fault in the window looking at it.
+
+### GET `/estate/voice`
+
+Where joe's Voice window is, for the Voice panel's frame: `page`, its address.
+joe is identified by its health document before its page is looked for, so
+nothing running, another server on joe's port, a joe without that window and a
+joe whose page is not built are each a `problem` with its own `remedy`. A
+request from another machine, or through a proxy, is `unreadable`: joe's window
+is shown only on the machine joe runs on.
 
 ### GET `/topology/gjgf?kind=&subject=&level=&layout=&palette_id=`
 

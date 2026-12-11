@@ -18,6 +18,9 @@ for the same mechanical reason -- the front end's request handler treats a
 non-200 envelope as a fault in this service -- and for the honest one: an estate
 with nothing up is not an error in the window looking at it.
 
+**One row has a route of its own.** The speech seam is drawn by its own page,
+in a frame, and `/estate/voice` says where that page is.
+
 WHAT THIS CANNOT DO. Start anything, or say a seam's content is current. It
 reports presence and identity; each seam's own metadata carries its caveat.
 """
@@ -27,10 +30,10 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 
-from codecarto.services import estate_service
+from codecarto.services import estate_service, instruct_service, speech_service
 from codecarto.util.utilities import generate_return
 
 EstateRouter = APIRouter()
@@ -75,3 +78,17 @@ async def estate_seams() -> dict[str, Any]:
         "live": sum(1 for r in rows if r["ok"]),
         "caveat": estate_service.caveat(rows),
     })
+
+
+@EstateRouter.get("/voice")
+def estate_voice(request: Request) -> dict[str, Any]:
+    """Where joe's Voice window is, for the Voice panel's frame.
+
+    A plain `def`, so the two requests to joe run in the threadpool. The frame
+    shows joe's page only on the machine joe runs on, so a request from
+    anywhere else is told that.
+    """
+    server = request.scope.get("server") or (None, None)
+    client = request.client.host if request.client else None
+    why = instruct_service.standing(server[0], client, request.headers)
+    return generate_return(results=speech_service.voice_window(why))

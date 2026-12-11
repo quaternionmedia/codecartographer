@@ -65,7 +65,7 @@ which names the step after it; the last step has no Next.
 
 | | Step | Brings forward | Owns |
 |---|---|---|---|
-| 1 | **Open** | Open, then the Graph panel | Open, Estate, Show, Topology, Capabilities, Overview, Harness, Interactions, Threads, Designer, Compose, Coverage, Cargo, Graphbase |
+| 1 | **Open** | Open, then the Graph panel | Open, Estate, Show, Topology, Capabilities, Overview, Harness, Voice, Interactions, Threads, Designer, Compose, Coverage, Cargo, Graphbase |
 | 2 | **Browse** | Files, then the Graph panel | Files |
 | 3 | **Tune** | Graph Settings, then the Graph panel | Graph Settings |
 | 4 | **Read** | The Graph panel, maximised, which hides every other window | Graph, Chrestomathy |
@@ -160,7 +160,7 @@ answers. `web/src/layout/panel_groups.ts` holds the headings and
 |---|---|---|
 | **Canvas** | this window | Graph, Graph Settings |
 | **Code** | a repository or this disk | Open, Cargo, Chrestomathy, Files, Graphbase |
-| **Harness** | the harness, live | Topology, Harness, Interactions, Threads, Coverage, Designer, Compose |
+| **Harness** | the harness, live | Topology, Harness, Voice, Interactions, Threads, Coverage, Designer, Compose |
 | **Organisation** | the corpus and dossier | Estate, Capabilities, Overview, Show |
 
 Four panels read the organisation and each reads a different thing. *Estate*
@@ -365,6 +365,22 @@ property of its input schema with its type, whether it is required and the
 schema's words for it. A tool is listed whether or not what it reaches is
 answering. The list is read when the panel opens and on *read the tools
 again*, and nothing in the panel runs a tool.
+
+### Voice
+
+Id `voice-panel`. Opens from the `+` menu or the Estate panel's speech row.
+
+joe's Voice window, in a frame: whose turn it is, what was asked and heard,
+the answers to choose from, what waits on a person at the harness, and
+*Instruct by voice*. All of it is joe's, and what it does is in joe's own
+documents; the panel adds nothing to it. What is typed to the harness is the
+[Harness](#harness) panel's.
+
+The microphone is the one on the machine joe runs on, so the window asks the
+browser for none. Its keys work while the frame has the focus: click in it
+first. The frame is shown only to a person at the machine joe runs on; anywhere
+else, and while joe is not running or is a build without that window, the panel
+says so and what would change it, with *try again*.
 
 ### Designer
 

@@ -89,6 +89,11 @@ export class EstateService {
     return read(get, `${estateUrl}/seams`);
   }
 
+  /** Where joe's Voice window is, for the frame that shows it. */
+  public static voice(estateUrl: string): Promise<SeamOutcome> {
+    return read(get, `${estateUrl}/voice`);
+  }
+
   /** What the harness is running and asking, read by the server. */
   public static harnessData(harnessUrl: string): Promise<SeamOutcome> {
     return read(get, `${harnessUrl}/data`);
