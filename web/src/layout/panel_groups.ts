@@ -4,7 +4,7 @@
  * A panel belongs to one group by whose data it shows: the canvas and its
  * settings are this window's own; code is read from a repository or a disk;
  * the harness panels read the harness; the organisation panels read the
- * corpus and dossier. The "+" menu lists panels under these headings, each
+ * corpus and dossier. The Panels menu lists panels under these headings, each
  * with the sentence its definition gives for what it answers, so two panels
  * with near names are told apart by source before either is opened.
  *

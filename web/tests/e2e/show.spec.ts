@@ -321,8 +321,8 @@ test('the Show panel opened while a repository streams draws nothing over it', a
     if (request.url().includes('/show/index/gjgf')) asked.push(request.url());
   });
   const release = await holdAStream(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Show$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Show$/ }).click();
   await expect(page.locator('.show__family').first()).toBeVisible({ timeout: SETTLED });
   await page.waitForTimeout(1_000);
   // Mutation: draw every family whenever no graph is recorded, as the panel
@@ -336,8 +336,8 @@ test('the Show panel opened while a repository streams draws nothing over it', a
 test('a showgraph opened while a repository streams ends the stream', async ({ page }) => {
   const release = await holdAStream(page);
   const ended = page.waitForEvent('requestfailed', (r) => r.url().includes('/parse/stream-url'));
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Show$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Show$/ }).click();
   await page.locator('button.estate-view__draw', { hasText: 'draw every family' }).click({ timeout: SETTLED });
   // Mutation: open a showgraph without cancelling the stream -- it runs on,
   // its end records the repository as the graph drawn and gives rad its
@@ -383,8 +383,8 @@ test('Back to an entry before any showgraph clears the trail', async ({ page }) 
   await page.getByRole('button', { name: /Load Demo/i }).first().click();
   await expect(page.locator('.graph-node[data-node-id]').first()).toBeAttached({ timeout: SETTLED });
   // Opened over the demo, the panel draws nothing of its own.
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Show$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Show$/ }).click();
   const row = page.locator('.show__family').first();
   await expect(row).toBeVisible({ timeout: SETTLED });
   await expect(page).not.toHaveURL(/[?&]show/);

@@ -55,12 +55,12 @@ test('only entering a step, a window the reader chose and a stack the reader max
 test('a window the reader chose follows its step, and a window brought forward by a draw does not', () => {
   /** Mutation: call `_followWindow` from openPanel -- View ▸ Compare moves the rail, and this fails. */
   assert.match(method('noteClick'), /this\._followWindow\(panelId\)/, 'a tab chosen does not move the step');
-  assert.match(method('chooseWindow'), /this\._followWindow\(panelId\)/, 'a window chosen from + does not move the step');
+  assert.match(method('chooseWindow'), /this\._followWindow\(panelId\)/, 'a window chosen from the menu does not move the step');
   for (const name of ['openPanel', 'focusDockPanel']) {
     assert.doesNotMatch(method(name), /_followWindow|enterStep/, `${name} moves the step`);
   }
-  const menu = readFileSync('src/layout/components/add_panel_menu.ts', 'utf8');
-  assert.match(menu, /ctx\.chooseWindow\(def\.id\)/, 'the + menu opens a window without following its step');
+  const menu = readFileSync('src/layout/components/panels_menu.ts', 'utf8');
+  assert.match(menu, /ctx\.chooseWindow\(def\.id\)/, 'the Panels menu opens a window without following its step');
 });
 
 test('a window brought forward restores a stack maximised elsewhere', () => {

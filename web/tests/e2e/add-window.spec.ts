@@ -1,8 +1,7 @@
 /**
- * One way to add a window: the header's "+" menu.
+ * One way to a window: the header's Panels menu.
  *
- * The menu lists every registered window that is not open, closed ones
- * included, so neither a Restore strip in the header nor a second menu on a
+ * The menu lists every registered window and says which are closed, so neither a Restore strip in the header nor a second menu on a
  * Ctrl+right-click is needed to bring one back. A window opened from the menu,
  * or from a panel that loads data for it, lands in the dock and leaves the
  * canvas in view.
@@ -12,7 +11,7 @@ import { expect, test } from '@playwright/test';
 
 import { dismissOnboardingModal } from './helpers';
 
-test('a closed window comes back from the + menu, and the header offers no other way', async ({ page }) => {
+test('a closed window comes back from the Panels menu, and the header offers no other way', async ({ page }) => {
   await page.goto('/');
   await dismissOnboardingModal(page);
 
@@ -23,25 +22,25 @@ test('a closed window comes back from the + menu, and the header offers no other
   // Mutation: draw a Restore button per closed window again -- this fails.
   await expect(page.locator('.gl-app-header button', { hasText: /Restore/ })).toHaveCount(0);
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Estate$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Estate$/ }).click();
   await expect(estate).toBeVisible();
 });
 
-test('after a window is added, the next + click opens the menu', async ({ page }) => {
+test('after a window is added, the next click opens the menu', async ({ page }) => {
   await page.goto('/');
   await dismissOnboardingModal(page);
-  const add = page.locator('.gl-app-header__add-btn');
-  const menu = page.locator('.gl-add-panel-menu');
+  const add = page.locator('.gl-app-header__panels-btn');
+  const menu = page.locator('.gl-panels-menu');
 
   await add.click();
-  await menu.locator('.gl-add-panel-menu__item', { hasText: /^Cargo$/ }).click();
+  await menu.locator('.gl-panels-menu__item', { hasText: /^Cargo$/ }).click();
   await expect(menu).toHaveCount(0);
   await expect(page.locator('.gl-panel--cargo')).toBeVisible();
 
-  // Mutation: drop the disarm from add_panel_menu.ts's `onremove` -- Cargo's
+  // Mutation: drop the disarm from panels_menu.ts's `onremove` -- Cargo's
   // click stopped at the menu and left its outside-click listener on
-  // `document`, it fires on this click after the + has opened the menu, and
+  // `document`, it fires on this click after the button has opened the menu, and
   // closes it again, and this fails.
   await add.click();
   await expect(menu).toBeVisible();
@@ -62,18 +61,18 @@ test('a Ctrl+right-click on the dock opens no menu', async ({ page }) => {
 
   // Mutation: open the add-window menu on a Ctrl+right-click again -- this fails.
   await page.locator('.gl-panel--file-tree').click({ button: 'right', modifiers: ['Control'] });
-  await expect(page.locator('.gl-add-panel-menu')).toHaveCount(0);
+  await expect(page.locator('.gl-panels-menu')).toHaveCount(0);
 });
 
-test('a window added from the + menu leaves the canvas in view', async ({ page }) => {
+test('a window added from the Panels menu leaves the canvas in view', async ({ page }) => {
   await page.goto('/');
   await dismissOnboardingModal(page);
   await page.getByRole('button', { name: /Load Demo/i }).first().click();
   const node = page.locator('.graph-node[data-node-id]').first();
   await expect(node).toBeVisible({ timeout: 20_000 });
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Cargo$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Cargo$/ }).click();
   await expect(page.locator('.gl-panel--cargo')).toBeVisible();
   // Mutation: place it with Golden Layout's default selectors -- with no tab
   // focused that is the Graph panel's own stack, the canvas goes behind the
@@ -97,79 +96,110 @@ test('a window joins the stack whose tab was clicked last, and never the canvas\
   // Mutation: ignore the tab clicked -- Cargo lands in the dock's tabs, and
   // this fails.
   await page.locator('.lm_tab', { hasText: /Files$/ }).click();
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Cargo$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Cargo$/ }).click();
   await expect(stackOf('Cargo').locator('.lm_tab', { hasText: /Files$/ })).toHaveCount(1);
 
   // Mutation: drop the guard that keeps the canvas's stack out -- Overview
   // lands on the Graph tab's stack, and this fails.
   await page.locator('.lm_tab', { hasText: /◈ Graph$/ }).click();
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Overview$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Overview$/ }).click();
   await expect(stackOf('Overview').locator('.lm_tab', { hasText: /◈ Graph$/ })).toHaveCount(0);
 });
 
-test('the + menu closed with Escape opens again on the next click', async ({ page }) => {
+test('the Panels menu closed with Escape opens again on the next click', async ({ page }) => {
   // Not run with the change that added it: the browser suites bind fixed
   // ports this workstation shares. menu-dismissal.test.mjs holds the order.
   await page.goto('/');
   await dismissOnboardingModal(page);
-  const menu = page.locator('.gl-add-panel-menu');
+  const menu = page.locator('.gl-panels-menu');
 
-  await page.locator('.gl-app-header__add-btn').click();
+  await page.locator('.gl-app-header__panels-btn').click();
   await expect(menu).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   // Mutation: leave the outside-click listener armed after Escape -- this
   // click opens the menu and closes it at once, and this fails.
-  await page.locator('.gl-app-header__add-btn').click();
+  await page.locator('.gl-app-header__panels-btn').click();
   await expect(menu).toBeVisible();
 });
 
-test('the + menu takes the focus when it opens, and gives it back to + when it closes', async ({ page }) => {
+test('the Panels menu takes the focus when it opens, and gives it back to the button when it closes', async ({ page }) => {
   // Not run with the change that added it: the browser suites bind fixed
   // ports this workstation shares.
   await page.goto('/');
   await dismissOnboardingModal(page);
-  const add = page.locator('.gl-app-header__add-btn');
+  const add = page.locator('.gl-app-header__panels-btn');
 
   await add.focus();
   await page.keyboard.press('Enter');
-  // Mutation: leave the focus on + -- a keyboard reader Tabs through the
+  // Mutation: leave the focus on the button -- a keyboard reader Tabs through the
   // dock to reach the list, and this fails.
-  await expect(page.locator('.gl-add-panel-menu__item').first()).toBeFocused();
+  await expect(page.locator('.gl-panels-menu__item').first()).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.gl-add-panel-menu')).toHaveCount(0);
+  await expect(page.locator('.gl-panels-menu')).toHaveCount(0);
   // Mutation: leave the focus where the menu was -- it falls to the page,
   // and this fails.
   await expect(add).toBeFocused();
 });
 
-test('the + menu lists windows under whose data they show, each with what it answers', async ({ page }) => {
-  // Mutations: list `addable` flat in add_panel_menu.ts -- no heading is drawn;
+test('the Panels menu lists windows under whose data they show, each with what it answers', async ({ page }) => {
+  // Mutations: list the panels flat in panels_menu.ts -- no heading is drawn;
   // put the sentence inside the button -- its name is no longer the label alone;
   // drop the sentence -- Overview and Show are again told apart by name only.
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  const menu = page.locator('.gl-add-panel-menu');
+  await page.locator('.gl-app-header__panels-btn').click();
+  const menu = page.locator('.gl-panels-menu');
 
-  // Graph and Graph Settings are open in the built-in layout, so no Canvas heading is drawn.
-  await expect(menu.locator('.gl-add-panel-menu__group-title')).toHaveText(['Code', 'Harness', 'Organisation']);
-  await expect(menu.locator('[data-group="Harness"] .gl-add-panel-menu__group-reads')).toHaveText('read from the harness, live');
+  await expect(menu.locator('.gl-panels-menu__group-title')).toHaveText(['Canvas', 'Code', 'Harness', 'Organisation']);
+  await expect(menu.locator('[data-group="Harness"] .gl-panels-menu__group-reads')).toHaveText('read from the harness, live');
 
   const overview = menu.locator('[data-panel="overview-panel"]');
-  await expect(overview.locator('.gl-add-panel-menu__item')).toHaveText('Overview');
-  await expect(overview.locator('.gl-add-panel-menu__answers')).toContainText('dossier');
-  await expect(menu.locator('[data-panel="show-panel"] .gl-add-panel-menu__answers')).toContainText('corpus');
-  await expect(overview.getByRole('button', { name: 'Overview', exact: true }))
-    .toHaveAccessibleDescription(/as dossier last synced it/);
+  await expect(overview.locator('.gl-panels-menu__item')).toHaveText('Overview');
+  await expect(overview.locator('.gl-panels-menu__answers')).toContainText('dossier');
+  await expect(menu.locator('[data-panel="show-panel"] .gl-panels-menu__answers')).toContainText('corpus');
+  await expect(overview.getByRole('menuitem', { name: 'Overview', exact: true }))
+    .toHaveAccessibleDescription(/^closed .*as dossier last synced it/);
 
   // The Harness group's windows sit between the Harness heading and the next one.
-  const order = await menu.locator('.gl-add-panel-menu__group-title, .gl-add-panel-menu__item').allTextContents();
+  const order = await menu.locator('.gl-panels-menu__group-title, .gl-panels-menu__item').allTextContents();
   const from = order.indexOf('Harness');
   expect(order.slice(from, order.indexOf('Organisation'))).toEqual(['Harness', 'Topology', 'Harness', 'Voice', 'Interactions', 'Threads', 'Coverage', 'Designer', 'Compose']);
 
-  await overview.locator('.gl-add-panel-menu__item').click();
+  await overview.locator('.gl-panels-menu__item').click();
   await expect(page.locator('.gl-panel--overview')).toBeVisible();
+});
+
+test('the Panels menu says which windows are closed, and choosing an open one brings it forward', async ({ page }) => {
+  // Mutations: list only what is closed -- Files is not there to choose; add a
+  // window whether or not it is open -- there are two Files tabs.
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await page.locator('.gl-app-header__panels-btn').click();
+  const row = (id: string) => page.locator(`.gl-panels-menu [data-panel="${id}"]`);
+  await expect(row('estate-panel').locator('.gl-panels-menu__state')).toHaveText('');
+  await expect(row('cargo-panel').locator('.gl-panels-menu__state')).toHaveText('closed');
+  await row('estate-panel').locator('.gl-panels-menu__item').click();
+  const estate = page.locator('.lm_tab', { hasText: 'Estate' });
+  await expect(estate).toHaveCount(1);
+  await expect(estate).toHaveClass(/lm_active/);
+});
+
+test('the Panels menu is walked with the arrows, Home and End', async ({ page }) => {
+  // Mutation: drop the menu's keydown -- the focus stays on the first item.
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  await page.locator('.gl-app-header__panels-btn').focus();
+  await page.keyboard.press('Enter');
+  const items = page.locator('.gl-panels-menu__item');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(items.nth(1)).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(items.last()).toBeFocused();
+  await expect(items.last()).toHaveText('Reset layout');
+  await page.keyboard.press('ArrowDown');
+  await expect(items.first()).toBeFocused();
 });

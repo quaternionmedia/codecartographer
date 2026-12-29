@@ -57,9 +57,10 @@ export const MAP_NODE_SCALE = 2.5;
  */
 export const MAP_NAMED_PX = 4;
 
-/** The theme's font colour, which the canvas's names take unless the reader chose one. */
+/** The theme's colour for a name on the canvas: its own, or its font's. A name takes it unless the reader chose one. */
 function themeFont(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--c-font');
+  const style = getComputedStyle(document.documentElement);
+  return style.getPropertyValue('--c-map-name').trim() || style.getPropertyValue('--c-font');
 }
 
 // Nodes rendered per animation frame. Scales with total so large repos
@@ -1047,9 +1048,9 @@ export class StreamingGraphRenderer {
       'box-sizing:border-box',
       'overflow:hidden',
       'z-index:9999',
-      'background:#1a1a1a',
-      'border:1px solid #00ff4140',
-      'color:#00ff41',
+      'background:var(--c-primary-light)',
+      'border:1px solid var(--c-border)',
+      'color:var(--c-font)',
       'padding:4px 8px',
       'font-size:11px',
       'font-family:monospace',

@@ -21,16 +21,26 @@ browser's.
 panel across the top and, below it, Files on the left beside a stack of Open (in
 front), Graph Settings and Estate.
 
-**The header's `+` button adds a window.** Its menu lists every panel that is
-not in the layout, closed ones included, and under *Layout* offers *Save current
-as default* and *Reset to built-in default*. A panel it adds joins the stack
+**The header's Panels button lists every panel**, under whose data it shows, and
+says which are closed. Choosing one brings it forward or opens it, never a second
+copy, and moves the [step](#the-steps) to the one that owns it; a step, in turn,
+opens its own windows again when they were closed. A closed panel joins the stack
 whose tab was last clicked, or else the stack holding the most panels, and never
 the Graph panel's own stack while another stack exists, so the canvas stays in
-view. A window chosen from it moves the [step](#the-steps) to the one that owns
-it; a step, in turn, opens its own windows again when they were closed. The menu
-takes the focus when it opens, so a keyboard reader is on its first item; closed
-with the focus inside it -- Escape, or one of its items -- it gives the focus
-back to `+`, and a click outside it leaves the focus where that click put it.
+view. *Reset layout*, at the foot, is the default arrangement on step 1. The menu
+takes the focus when it opens; closed with the focus inside it -- Escape, or one
+of its items -- it gives the focus back to the button, and a click outside it
+leaves the focus where that click put it.
+
+**By keyboard**, a stack's tabs are one stop: the arrows, Home and End move along
+them, Enter or Space brings the focused one forward, and Delete closes it. The
+arrows, Home and End move through the Panels menu too.
+
+**This is the window every QM application with more than one panel keeps**, in the
+corpus's palette and fonts. It differs in one thing: a narrow window keeps the
+dock rather than laying the panels one under another, because most panels ask
+their source as they open and the canvas has no height of its own on a page that
+scrolls.
 
 A panel also opens, or comes forward, when something loads data for it:
 
@@ -45,7 +55,7 @@ A panel that opens or comes forward while another stack is maximised -- step
 4's canvas, or a stack maximised with its ▢ -- restores that stack, so the
 panel is in view.
 
-**A saved layout** is kept in the browser (`localStorage`, key
+**The arrangement is kept as it changes**, in the browser (`localStorage`, key
 `cc:gl-layout:default`), saved as Golden Layout loads a layout; one kept as
 Golden Layout resolves it, with its sizes as numbers, is read through Golden
 Layout's own conversion. Its windows are read wherever Golden Layout reads
@@ -83,11 +93,11 @@ which names the step after it; the last step has no Next.
   canvas has its new size, not a fixed time. A step that leaves the canvas
   its size leaves the reader's zoom where it was.
 - **Choosing a window moves the rail** to the step that owns it -- its tab, the
-  `+` menu, or maximising another stack, which chooses the window in front of
+  Panels menu, or maximising another stack, which chooses the window in front of
   it -- and moves nothing else: the Graph panel's tab says Read without
   maximising the canvas. A window that comes forward by itself, as the canvas
   does after a draw, leaves the step where it is, and so does closing a tab.
-- **A page opens on step 1**, and *Reset to built-in default* returns to it. The
+- **A page opens on step 1**, and *Reset layout* returns to it. The
   step is not kept anywhere: a reload has nothing drawn.
 - **The walkthrough** (the header's `?`) is a page per step and shows the step
   the reader is on. Its ← Back, Next and dots enter a step, so the step's
@@ -133,7 +143,7 @@ dossier's reading.
   stage needs in the sentence the panel shows for it; the stage's windows are
   forward all the same.
 - **Choosing a window another stage of the journey owns** -- its tab, or the
-  `+` menu -- moves the box to that stage and takes the window nowhere: nothing
+  Panels menu -- moves the box to that stage and takes the window nowhere: nothing
   is drawn. The Graph panel is on every stage and names none.
 - **The box is dragged by its head** and folded to it by a double-click there.
   Before it is dragged it stands at the page's bottom right. It stands above
@@ -151,7 +161,7 @@ dock, and the address names no stage.
 
 ## Panels
 
-The `+` menu lists the panels under four headings, by whose data each shows,
+The Panels menu lists the panels under four headings, by whose data each shows,
 and prints under each label the sentence its definition gives for what it
 answers. `web/src/layout/panel_groups.ts` holds the headings and
 `panel_registry.ts` each panel's group and sentence.
@@ -171,7 +181,7 @@ capability is declared to have reached. A figure in one is not a figure in
 another: Show counts what is declared, Overview what was found.
 
 `web/src/layout/panel_registry.ts` is the list of panels; each section below is
-one of its entries, in the order the `+` menu lists them.
+one of its entries, in the order the Panels menu lists them.
 
 ### Graph
 
@@ -247,7 +257,7 @@ nothing draws yet says *no panel yet*. **ask again** asks every seam again.
 
 ### Topology
 
-Id `topology-panel`. Opens from the `+` menu or the Estate panel's topology row.
+Id `topology-panel`. Opens from the **Panels** menu or the Estate panel's topology row.
 
 *Flows* lists the harness's topologies; click one to draw it. *What the archive
 says about* takes a project name and draws what the harness's archive says about
@@ -256,7 +266,7 @@ drawn dashed.
 
 ### Harness
 
-Id `harness-panel`. Opens from the `+` menu.
+Id `harness-panel`. Opens from the **Panels** menu.
 
 What the harness is running and asking, read again every few seconds while
 the panel is open. From the top: *The queue, drawn*, *Questions for a
@@ -368,7 +378,7 @@ again*, and nothing in the panel runs a tool.
 
 ### Voice
 
-Id `voice-panel`. Opens from the `+` menu or the Estate panel's speech row.
+Id `voice-panel`. Opens from the **Panels** menu or the Estate panel's speech row.
 
 joe's Voice window, in a frame: whose turn it is, what was asked and heard,
 the answers to choose from, what waits on a person at the harness, and
@@ -384,7 +394,7 @@ says so and what would change it, with *try again*.
 
 ### Designer
 
-Id `designer-panel`. Opens from the `+` menu, and from the Estate panel's
+Id `designer-panel`. Opens from the **Panels** menu, and from the Estate panel's
 `plane` row.
 
 Every shape of collaboration the harness declares, and which of them could
@@ -432,7 +442,7 @@ from is a link to the harness.
 
 ### Compose
 
-Id `compose-panel`. Opens from the `+` menu, and from *compose one* on a
+Id `compose-panel`. Opens from the **Panels** menu, and from *compose one* on a
 shape's row in the Designer panel.
 
 A design of collaboration, composed here and saved to the harness. Choose a
@@ -466,7 +476,7 @@ not change, delete or run a design, and does not save a component.
 
 ### Interactions
 
-Id `interactions-panel`. Opens from the `+` menu.
+Id `interactions-panel`. Opens from the **Panels** menu.
 
 Who did what at the harness and through which way in, read again on an
 interval while the panel is open. *Which harness* is the server that
@@ -536,7 +546,7 @@ again.
 
 ### Threads
 
-Id `threads-panel`. Opens from the `+` menu.
+Id `threads-panel`. Opens from the **Panels** menu.
 
 A conversation from the harness's archive, drawn. *The archive* lists the
 conversations the harness lists, in its order, each with its title, its
@@ -581,7 +591,7 @@ conversation grows there when it is imported again, and not as it is typed.
 
 ### Coverage
 
-Id `coverage-panel`. Opens from the `+` menu.
+Id `coverage-panel`. Opens from the **Panels** menu.
 
 What the harness serves, against what this window shows of it. The panel
 reads the document the harness publishes of its own routes and sets each
@@ -630,7 +640,7 @@ answer; what a surface shows that is not the harness's is not on the graph.
 
 ### Capabilities
 
-Id `capabilities-panel`. Opens from the `+` menu or the Estate panel's
+Id `capabilities-panel`. Opens from the **Panels** menu or the Estate panel's
 capabilities row.
 
 The corpus's capability registry: each declaration, the rung it claims and who
@@ -638,14 +648,14 @@ claimed it. **draw the registry** draws it.
 
 ### Overview
 
-Id `overview-panel`. Opens from the `+` menu or the Estate panel's overview row.
+Id `overview-panel`. Opens from the **Panels** menu or the Estate panel's overview row.
 
 dossier's reading of the estate: its masthead figures, its sections, and when the
 reading was made. **draw the overview** draws it.
 
 ### Show
 
-Id `show-panel`. Opens from the `+` menu, from the Estate panel's families row,
+Id `show-panel`. Opens from the **Panels** menu, from the Estate panel's families row,
 or by itself when the page is opened at a `?show=` address.
 
 Every family and project the corpus names. *Families* lists each top-level
@@ -727,7 +737,7 @@ commit of each clone, so a second drawing asks git nothing.
 
 ### Cargo
 
-Id `cargo-panel`. Opens from the `+` menu, or comes forward with a bundled
+Id `cargo-panel`. Opens from the **Panels** menu, or comes forward with a bundled
 Cargo example.
 
 Name a workspace (a directory holding `Cargo.toml`) and **read** it -- the
@@ -740,7 +750,7 @@ dependencies of dependencies* widen **draw the workspace**.
 
 ### Chrestomathy
 
-Id `chrestomathy-panel`. Opens from the `+` menu, or from View ▸ Compare.
+Id `chrestomathy-panel`. Opens from the **Panels** menu, or from View ▸ Compare.
 
 *On the canvas* reads whatever graph is drawn as the constructs its nodes are,
 in which languages, and names what the vocabulary could not place, each as what
@@ -796,7 +806,7 @@ leaves the plot bar's ⏹ Cancel and progress to the stream they belong to.
 
 ### Graphbase
 
-Id `graphbase-panel`. Opens from the `+` menu.
+Id `graphbase-panel`. Opens from the **Panels** menu.
 
 Graphs kept in MongoDB; it needs `MONGODB_URI`, and its header says whether it
 is connected.
@@ -835,10 +845,10 @@ Id `graph-settings-panel`. In the default arrangement.
   Opacity*, *Label Size* and *Label Color*. Notebook and System Monitor take
   *Label Color* only.
 - **Theme**, folded: QM, the default, Terminal, Light, Cyberpunk, Ocean, Sunset,
-  Forest, Noir and Candy, which recolour the window and the canvas. QM is the
-  organisation's docs site's: a deep blue ground, its amber accent, and names in
-  a light yellow. The canvas's names take the theme's font colour until *Label
-  Color* is set to another.
+  Forest, Noir and Candy, which recolour the window and the canvas. QM and
+  Light are the corpus palette's dark and light schemes. The canvas's names take
+  the theme's font colour, or in QM a light yellow, until *Label Color* is set to
+  another.
 
 ## The canvas
 
@@ -988,7 +998,7 @@ the chosen nodes.
 
 ## The header
 
-- **`+`**: the add-window menu, under [The window](#the-window).
+- **Panels**: every panel, and *Reset layout*, under [The window](#the-window).
 - **1 Open, 2 Browse, 3 Tune, 4 Read** and **Next**: the step rail, under
   [The steps](#the-steps). The header is one line, of one height on every
   step. In a window 900 pixels wide or narrower, the steps the reader is not

@@ -7,9 +7,9 @@
  * loaded unchecked, boots a page with no tabs, no canvas and an exception in
  * the console. The page drops such a layout and loads the default.
  *
- * "Save current as default" (the + menu) keeps the layout as Golden Layout
- * loads one, so the next visit opens it; one kept as Golden Layout resolves a
- * layout, as this page saved them before, is read through its conversion.
+ * The arrangement is kept as it changes, as Golden Layout loads one, so the
+ * next visit opens it; one kept as Golden Layout resolves a layout is read
+ * through its conversion.
  */
 
 import { readFileSync } from 'node:fs';
@@ -49,7 +49,8 @@ test('a saved layout naming an unknown window is dropped, and the default loads'
   await expect(page.locator('.lm_tab', { hasText: 'Graph Settings' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Load Demo/i }).first()).toBeVisible();
   expect(errors).toEqual([]);
-  expect(await page.evaluate((key) => localStorage.getItem(key), KEY)).toBeNull();
+  // What is kept from here is the default that loaded, not the layout dropped.
+  expect(await page.evaluate((key) => localStorage.getItem(key) ?? '', KEY)).not.toContain('a-window-nobody-registered');
 });
 
 test('a saved layout naming only known windows is loaded as saved', async ({ page }) => {
@@ -152,33 +153,34 @@ test('a saved layout holding the Show window loads it, and it draws every family
   expect(errors).toEqual([]);
 });
 
-test('a layout saved as the default is the one the next visit opens', async ({ page }) => {
-  // "Save current as default" kept the layout as Golden Layout resolves it,
-  // which Golden Layout refuses to load: the next visit said "the saved layout
-  // was not loaded" and showed the default. Mutation: save `toConfig()` as it
-  // is -- the Estate window closed here is back after the reload, and this fails.
+test('the arrangement is kept as it changes, and Reset layout goes back', async ({ page }) => {
+  // Mutations: drop `_keepLayoutSoon` -- the Estate window closed here is back
+  // after the reload; keep `toConfig()` as it is -- Golden Layout refuses it
+  // on the next visit, and the default shows with Estate in it.
   await page.goto('/');
   await dismissOnboardingModal(page);
   const estate = page.locator('.lm_tab', { hasText: 'Estate' });
   await expect(estate).toHaveCount(1);
   await estate.locator('.lm_close_tab').click();
   await expect(estate).toHaveCount(0);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: 'Save current as default' }).click();
+  const kept = () => page.evaluate((key) => localStorage.getItem(key) ?? '', KEY);
+  await expect.poll(async () => { const text = await kept(); return text !== '' && !text.includes('estate-panel'); }).toBe(true);
   // Kept as `loadLayout` reads one, not as `toConfig` resolves it.
-  const kept = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), KEY);
-  expect(kept, 'a layout is saved').not.toBeNull();
-  expect(kept.resolved, 'saved as Golden Layout loads a layout').not.toBe(true);
+  expect(JSON.parse(await kept()).resolved, 'kept as Golden Layout loads a layout').not.toBe(true);
   await page.reload();
   await dismissOnboardingModal(page);
   await expect(page.locator('.lm_tab', { hasText: 'Open' })).toHaveCount(1);
   await expect(estate).toHaveCount(0);
   await expect(page.locator('.cc-toast__msg', { hasText: 'was not loaded' })).toHaveCount(0);
+
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: 'Reset layout' }).click();
+  await expect(estate).toHaveCount(1);
 });
 
 test('a layout saved before, as Golden Layout resolves one, is read too', async ({ page }) => {
-  // `fixtures/layout-saved-resolved.json` is what "Save current as default"
-  // kept until it saved as Golden Layout loads one, with Estate closed. It is read through Golden
+  // `fixtures/layout-saved-resolved.json` is a layout as
+  // Golden Layout resolves one, with Estate closed. It is read through Golden
   // Layout's own conversion rather than dropped. Mutation: load it as it is --
   // it is refused, the default shows with Estate in it, and this fails.
   const saved = readFileSync('tests/e2e/fixtures/layout-saved-resolved.json', 'utf8');

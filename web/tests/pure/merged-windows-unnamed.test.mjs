@@ -17,7 +17,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-/** The windows Open replaced, by the label each had in the "+" menu. */
+/** The windows Open replaced, by the label each had in the Panels menu. */
 const MERGED = ['Upload', 'Repository', 'Actions'];
 
 const registry = readFileSync('src/layout/panel_registry.ts', 'utf8');

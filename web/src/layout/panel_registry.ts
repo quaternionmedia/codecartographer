@@ -65,9 +65,9 @@ export type DockPanelId =
 
 export interface PanelDefinition {
   readonly id: DockPanelId;
-  /** Short label: the "+" menu's list, and an Estate row's "open" button. */
+  /** Short label: the Panels menu's list, and an Estate row's "open" button. */
   readonly menuLabel: string;
-  /** Whose data it shows, as the "+" menu's heading (`panel_groups.ts`). */
+  /** Whose data it shows, as the Panels menu's heading (`panel_groups.ts`). */
   readonly group: PanelGroup;
   /** What it answers and from which source, in one sentence under its label. */
   readonly answers: string;

@@ -1,5 +1,5 @@
 /**
- * How the "+" menu closes on a click outside it or on Escape.
+ * How the Panels menu closes on a click outside it or on Escape.
  *
  * No DOM types: the document is read as something to add and remove
  * listeners on, so this compiles under `tsconfig.pure.json` and is asserted

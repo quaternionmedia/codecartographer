@@ -144,8 +144,8 @@ test('the recent graphs are listed in Open, and not in Graphbase', async ({ page
   await dismissOnboardingModal(page);
   await expect(page.locator('.gl-panel--open .panel-source__cached')).toContainText('Recent');
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Graphbase$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Graphbase$/ }).click();
   const graphbase = page.locator('.gl-graphbase-panel');
   await expect(graphbase).toBeVisible();
   // Mutation: keep Graphbase's own Recent list -- this fails.

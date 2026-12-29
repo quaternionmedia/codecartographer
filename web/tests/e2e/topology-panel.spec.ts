@@ -33,9 +33,9 @@ async function openTopologyPanel(page: Page): Promise<void> {
   // button's text is `+`, so it matched nothing, the panel never opened, and
   // both tests *skipped* — reporting green while asserting nothing, which is
   // the failure this whole exercise keeps finding.
-  await page.locator('.gl-app-header__add-btn').click();
+  await page.locator('.gl-app-header__panels-btn').click();
   await page
-    .locator('.gl-add-panel-menu__item', { hasText: /^Topology$/ })
+    .locator('.gl-panels-menu__item', { hasText: /^Topology$/ })
     .click();
   await page.locator('.gl-panel--topology').waitFor({ state: 'visible' });
 }

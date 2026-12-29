@@ -29,19 +29,20 @@
 /* ── Panel header / tab strip ────────────────────────────────────────────── */
 
 .lm_header {
-  background: var(--c-primary-light, #1a1a1a);
+  background: var(--c-bar);
   border-bottom: 1px solid var(--c-border, #00ff4140);
   height: 28px !important;
 }
 
-.lm_tab {
-  background: var(--c-primary, #0a0a0a);
+.lm_header .lm_tab {
+  background: transparent;
   color: var(--c-font-muted, #00aa2a);
-  border: 1px solid var(--c-border, #00ff4140);
+  border: 1px solid transparent;
   border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  box-shadow: none !important;
   font-family: var(--f-root-font, 'Consolas', monospace);
   font-size: 0.75em;
-  letter-spacing: 0.5px;
   padding: 4px 10px !important;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -79,30 +80,45 @@
   white-space: nowrap;
 }
 
-.lm_tab.lm_active {
+/* In front: the panel's own surface, joined to it, the accent along the top. */
+.lm_header .lm_tab.lm_active,
+.lm_header .lm_tab.lm_active.lm_focused {
   background: var(--c-primary-light, #1a1a1a);
-  color: var(--c-secondary, #00ff41);
-  border-color: var(--c-secondary, #00ff41);
-  border-bottom-color: var(--c-primary-light, #1a1a1a);
-  box-shadow: 0 -1px 8px rgba(0, 255, 65, 0.25);
+  color: var(--c-font, #00ff41);
+  border-color: var(--c-border, #00ff4140);
+  box-shadow: inset 0 2px 0 var(--c-secondary, #00ff41) !important;
 }
 
-.lm_tab:not(.lm_active):hover {
-  background: var(--c-primary-light, #1a1a1a);
-  color: var(--c-secondary-light, #33ff66);
+.lm_header .lm_tab:not(.lm_active):hover {
+  background: transparent;
+  color: var(--c-font, #00ff41);
+}
+
+/* Golden Layout's marks are white pictures. */
+[data-theme="light"] .lm_controls > :not(button),
+[data-theme="light"] .lm_close_tab {
+  filter: invert(1);
+}
+
+/* Where the keyboard is: a tab and a control are stops (dock_keys.ts). */
+.lm_header .lm_tab:focus-visible,
+.lm_controls > *:focus-visible {
+  outline: 2px solid var(--c-secondary, #00ff41);
+  outline-offset: -2px;
+  opacity: 1;
 }
 
 /* ── Splitter (resize handle) ────────────────────────────────────────────── */
 
 .lm_splitter {
-  background: var(--c-primary-light, #1a1a1a);
+  background: var(--c-primary, #0a0a0a);
+  opacity: 1;
   transition: background 0.15s ease;
 }
 
 .lm_splitter:hover,
 .lm_splitter.lm_dragging {
-  background: var(--c-secondary-dark, #00cc33);
-  box-shadow: 0 0 6px rgba(0, 255, 65, 0.5);
+  background: var(--c-secondary, #00ff41);
 }
 
 /* ── Header controls (maximise / close icons) ────────────────────────────── */
@@ -124,8 +140,8 @@
 /* ── Panel content areas ─────────────────────────────────────────────────── */
 
 .lm_content {
-  background: var(--c-primary, #0a0a0a);
-  border: 1px solid var(--c-border, #00ff4140);
+  background: var(--c-primary-light, #1a1a1a);
+  border: none;
 }
 
 /* ── Generic panel base ──────────────────────────────────────────────────── */
@@ -439,7 +455,7 @@
   align-items: center;
   gap: var(--spacing-sm, 8px);
   padding: 6px var(--spacing-md, 16px);
-  background: linear-gradient(180deg, var(--c-primary-light, #1a1a1a) 0%, var(--c-primary, #0a0a0a) 100%);
+  background: var(--c-bar);
   border-bottom: 1px solid var(--c-border, #00ff4140);
   flex-shrink: 0;
 }
@@ -448,10 +464,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 1em;
-  font-weight: bold;
-  color: var(--c-secondary, #00ff41);
-  text-shadow: 0 0 12px var(--c-secondary, #00ff41);
+  font: 800 1.4em/1 var(--f-title-font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-font, #00ff41);
   margin: 0;
   /* The header is one line: the title keeps it, and the rail gives way. */
   white-space: nowrap;
@@ -459,7 +475,7 @@
 }
 
 .gl-app-header__icon {
-  animation: pulse 2s ease-in-out infinite;
+  color: var(--c-secondary, #00ff41);
 }
 
 .gl-app-header__subtitle {
@@ -486,15 +502,14 @@
   border: 1px solid transparent;
 }
 .gl-app-header__gh-auth--ok  { color: var(--c-secondary, #00ff41); border-color: var(--c-secondary, #00ff4140); }
-.gl-app-header__gh-auth--warn { color: #f39c12; border-color: #f39c1240; }
+.gl-app-header__gh-auth--warn { color: var(--c-warning); border-color: var(--c-warning); }
 .gl-app-header__gh-dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: currentColor;
   flex-shrink: 0;
 }
 
-.gl-app-header__help-btn,
-.gl-app-header__add-btn {
+.gl-app-header__help-btn {
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -509,11 +524,29 @@
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.gl-app-header__help-btn:hover,
-.gl-app-header__add-btn:hover {
+.gl-app-header__help-btn:hover {
   background: var(--c-primary-light, #1a1a1a);
   color: var(--c-secondary, #00ff41);
-  box-shadow: 0 0 8px rgba(0, 255, 65, 0.4);
+}
+
+.gl-app-header__panels-btn {
+  flex-shrink: 0;
+  min-height: 28px;
+  padding: 2px 14px;
+  font-size: 0.85em;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--c-font, #00ff41);
+  background: var(--c-primary-light, #1a1a1a);
+  border: 1px solid var(--c-border, #00ff4140);
+  border-radius: 3px;
+}
+
+.gl-app-header__panels-btn:hover,
+.gl-app-header__panels-btn[aria-expanded='true'] {
+  color: var(--c-font, #00ff41);
+  background: var(--c-primary-light, #1a1a1a);
+  border-color: var(--c-secondary, #00ff41);
 }
 
 /* ── Step rail (step_rail.ts) ────────────────────────────────────────────── */
@@ -541,6 +574,10 @@
    names to their numbers; the name stays the button's, for a screen reader,
    and its tooltip says the step. The header holds its height on every step. */
 @media (max-width: 900px) {
+  .gl-app-header { gap: 4px; padding: 6px 8px; }
+  .gl-app-header__title { font-size: 1em; gap: 4px; }
+  .gl-app-header__panels-btn { padding: 2px 8px; }
+
   .gl-steps__step:not(.gl-steps__step--current) .gl-steps__label,
   .gl-steps__next .gl-steps__label {
     position: absolute;
@@ -610,9 +647,9 @@
   font-size: 0.85em;
 }
 
-/* ── Add-window / layout menu ────────────────────────────────────────────── */
+/* ── The Panels menu ────────────────────────────────────────────── */
 
-.gl-add-panel-menu {
+.gl-panels-menu {
   position: fixed;
   z-index: 1000;
   min-width: 180px;
@@ -624,37 +661,31 @@
   flex-direction: column;
 }
 
-.gl-add-panel-menu__section-title {
-  padding: 4px 12px;
-  font-size: 0.65em;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--c-font-muted, #00aa2a);
-}
-
-.gl-add-panel-menu__item {
+.gl-panels-menu__item {
   padding: 6px 12px;
   border: none;
   background: transparent;
-  color: var(--c-secondary, #00ff41);
+  color: var(--c-font, #00ff41);
   font-size: 0.8em;
+  letter-spacing: 0;
+  text-transform: none;
   text-align: left;
   cursor: pointer;
 }
 
-.gl-add-panel-menu__item:hover {
+.gl-panels-menu__item:hover {
   background: var(--c-primary, #0a0a0a);
   color: var(--c-secondary, #00ff41);
 }
 
 /* Fourteen windows with a sentence each are taller than a short viewport. */
-.gl-add-panel-menu {
+.gl-panels-menu {
   max-height: calc(100vh - 24px);
   max-width: 420px;
   overflow-y: auto;
 }
 
-.gl-add-panel-menu__group {
+.gl-panels-menu__group {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -665,11 +696,11 @@
   border-top: 1px solid var(--c-border, #00ff4140);
 }
 
-.gl-add-panel-menu__group-title { text-transform: uppercase; }
+.gl-panels-menu__group-title { text-transform: uppercase; }
 
-.gl-add-panel-menu__entry { display: flex; flex-direction: column; }
+.gl-panels-menu__entry { display: flex; flex-direction: column; }
 
-.gl-add-panel-menu__answers {
+.gl-panels-menu__answers {
   margin: 0;
   padding: 0 12px 6px;
   font-size: 0.7em;
@@ -677,14 +708,15 @@
   color: var(--c-font-muted, #00aa2a);
 }
 
-.gl-add-panel-menu__empty {
-  padding: 6px 12px;
-  font-size: 0.75em;
+.gl-panels-menu__row { display: flex; align-items: baseline; justify-content: space-between; }
+
+.gl-panels-menu__state {
+  padding: 0 12px;
+  font-size: 0.7em;
   color: var(--c-font-muted, #00aa2a);
-  font-style: italic;
 }
 
-.gl-add-panel-menu__divider {
+.gl-panels-menu__divider {
   height: 1px;
   margin: 6px 0;
   background: var(--c-border, #00ff4140);

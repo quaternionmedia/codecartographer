@@ -51,8 +51,8 @@ async function stand(page: Page, voice: () => unknown = () => ({ page: JOE })): 
 }
 
 async function open(page: Page, label: string): Promise<void> {
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: new RegExp(`^${label}$`) }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: new RegExp(`^${label}$`) }).click();
 }
 
 async function openVoice(page: Page): Promise<void> {

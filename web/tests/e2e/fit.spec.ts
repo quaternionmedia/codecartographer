@@ -86,8 +86,8 @@ test('after a stream, and on Fit, every node and group outline is in view', asyn
 
 test("the census's show frames the nodes it selects", async ({ page }) => {
   await drawBundledExample(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Chrestomathy$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Chrestomathy$/ }).click();
   const functions = page.locator('.chrestomathy__canvas tr[data-construct="callable.function"]');
   await expect(functions).toContainText('Rust', { timeout: SETTLED });
 

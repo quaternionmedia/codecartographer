@@ -161,12 +161,12 @@ test('a first visit, the Open panel, and the bundled example', async ({ page }) 
     await expect(open.getByText('Parse Depth')).toHaveCount(0);
   });
 
-  await test.step('05 the + menu', async () => {
-    await page.locator('.gl-app-header__add-btn').click();
-    await expect(page.locator('.gl-add-panel-menu')).toBeVisible();
+  await test.step('05 the Panels menu', async () => {
+    await page.locator('.gl-app-header__panels-btn').click();
+    await expect(page.locator('.gl-panels-menu')).toBeVisible();
     await shot('05 + menu', page);
     await page.keyboard.press('Escape');
-    await expect(page.locator('.gl-add-panel-menu')).toHaveCount(0);
+    await expect(page.locator('.gl-panels-menu')).toHaveCount(0);
   });
 
   await test.step('06 the bundled example drawn, and Cargo forward', async () => {

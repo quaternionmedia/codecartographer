@@ -6,7 +6,7 @@
  * component hover rule that sets its own background and not the label's
  * colour keeps the inverse label over that background: on the dark themes,
  * dark on dark, and the label disappears (⚡ Load Demo, the lexicons, ▶ Plot,
- * the + menu's items).
+ * the Panels menu's items).
  *
  * This hovers every enabled button in the states most of the window is seen
  * in, and measures the contrast between each label and what is behind it,
@@ -137,8 +137,8 @@ test('every button in the default dock keeps its label readable on hover', async
   expect.soft(await unreadableOnHover(page, page.locator('.gl-app-header'))).toEqual([]);
   expect.soft(await unreadableOnHover(page, open)).toEqual([]);
 
-  await page.locator('.gl-app-header__add-btn').click();
-  expect.soft(await unreadableOnHover(page, page.locator('.gl-add-panel-menu'))).toEqual([]);
+  await page.locator('.gl-app-header__panels-btn').click();
+  expect.soft(await unreadableOnHover(page, page.locator('.gl-panels-menu'))).toEqual([]);
   await page.keyboard.press('Escape');
 
   await page.locator('.lm_tab', { hasText: 'Estate' }).click();
@@ -172,8 +172,8 @@ test('every button a drawn graph brings keeps its label readable on hover', asyn
   await settings.getByText('Theme', { exact: true }).click();
   expect.soft(await unreadableOnHover(page, settings)).toEqual([]);
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Chrestomathy$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Chrestomathy$/ }).click();
   const chrestomathy = page.locator('.gl-panel--chrestomathy');
   await expect(chrestomathy.locator('tr[data-construct]').first()).toBeVisible({ timeout: SETTLED });
   expect.soft(await unreadableOnHover(page, chrestomathy)).toEqual([]);
@@ -206,16 +206,16 @@ test('every button in Topology and Graphbase keeps its label readable on hover',
   await page.goto('/');
   await dismissOnboardingModal(page);
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Topology$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Topology$/ }).click();
   const topology = page.locator('.gl-panel--topology');
   await expect(topology.locator('.topology__chip')).toHaveCount(2, { timeout: SETTLED });
   // Mutation: drop the background from the Topology chips' hover -- the
   // global secondary fill comes back under their label, and this fails.
   expect.soft(await unreadableOnHover(page, topology)).toEqual([]);
 
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Graphbase$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Graphbase$/ }).click();
   const graphbase = page.locator('.gl-graphbase-panel');
   await expect(graphbase.locator('.gl-graphbase-panel__load-btn')).toHaveCount(2, { timeout: SETTLED });
   // Mutation: drop the background from Graphbase's ▶ hover -- its secondary

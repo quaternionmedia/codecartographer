@@ -76,8 +76,8 @@ const envelope = (results: unknown) => ({
 async function openDesigner(page: Page): Promise<void> {
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Designer$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Designer$/ }).click();
   await page.locator('.gl-panel--designer').waitFor({ state: 'visible' });
 }
 

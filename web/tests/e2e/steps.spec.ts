@@ -401,10 +401,10 @@ test('a draw leaves the step where it is, and a window chosen over the canvas co
 
   // A window added from + comes into view over step 4's canvas -- Golden
   // Layout restores a maximised stack before it adds an item -- and the rail
-  // follows it. Mutation: have the + menu call `openPanel` rather than
+  // follows it. Mutation: have the Panels menu call `openPanel` rather than
   // `chooseWindow` -- the rail stays on Read, and this fails.
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Cargo$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Cargo$/ }).click();
   await expect.poll(() => windowsInView(page)).toContain('cargo');
   await expect(page.locator('.lm_maximised')).toHaveCount(0);
   await expect(current(page)).toHaveText('1Open');
@@ -412,8 +412,8 @@ test('a draw leaves the step where it is, and a window chosen over the canvas co
   // A reset puts the dock back as a page opens it, on step 1.
   await step(page, 'Read').click();
   await expect(page.locator('.lm_maximised')).toHaveCount(1);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: 'Reset to built-in default' }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: 'Reset layout' }).click();
   await expect(current(page)).toHaveText('1Open');
   await expect.poll(() => windowsInView(page)).toEqual(['file-tree', 'graph', 'open']);
 });
@@ -429,8 +429,8 @@ test("a draw brings the canvas into view over a stack maximised with Golden Layo
    */
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Overview$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Overview$/ }).click();
   const panel = page.locator('.gl-panel--overview');
   await panel.locator('.estate-view__draw').waitFor({ timeout: SETTLED });
 
