@@ -22,7 +22,7 @@ ASKED = {question["ask"]: question for question in SET["questions"]}
 
 client = TestClient(app)
 
-CORPUS = Path(__file__).parents[1] / "governance" / "qm" / "families.json"
+CORPUS = Path(__file__).parents[1] / "governance" / "qm" / "PRINCIPLES.md"
 needs_the_corpus = pytest.mark.skipif(
     not CORPUS.is_file(), reason="governance/qm is not checked out, so there is no map to read")
 
