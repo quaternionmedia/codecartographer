@@ -15,11 +15,9 @@ submodule, and `graphbase` is one the runner cannot fetch, so their checkout
 fails before they run. When the seed changes that, a test fails, saying to
 copy them.
 
-**THE POINTER FILES ARE SYMLINKS, AS THE SEED'S ARE.** `CLAUDE.md` and
-`.github/copilot-instructions.md` point at `AGENTS.md`; a copy that dereferenced
-them would be a second `AGENTS.md` to go stale. Read from git's index, which is
-what is committed, rather than from a Windows checkout's file, which may be a
-one-line text file holding the target.
+**THE POINTER FILE IS THE SEED'S.** `CLAUDE.md` is the one line that imports
+`AGENTS.md`; a second copy of that page would be one to go stale. Read from git's
+index, which is what is committed, whatever a checkout did to its line endings.
 
 NOT HELD HERE. `AGENTS.md` itself: its governance section is this project's own
 wording of an earlier seed, and bringing it to the seed's is a change of its own.
@@ -43,7 +41,7 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 COPIED = ("adr-lint.yml", "leak-check.yml", "one-pr-check.yml", "reuse-lint.yml", "submodule-check.yml")
 NOT_COPIED = ("signature-check.yml", "tag-claims.yml", "timeless-check.yml")
 EDITOR = (".vscode/settings.json", ".vscode/extensions.json")
-POINTERS = ("CLAUDE.md", ".github/copilot-instructions.md")
+POINTERS = ("CLAUDE.md",)
 
 pytestmark = pytest.mark.skipif(
     not (SEED / "ci").is_dir(),
@@ -100,8 +98,7 @@ def test_each_editor_setting_is_the_seeds_byte_for_byte(path: str) -> None:
 
 
 @pytest.mark.parametrize("path", POINTERS)
-def test_each_pointer_file_is_the_seeds_symlink(path: str) -> None:
+def test_each_pointer_file_is_the_seeds(path: str) -> None:
     ours = _committed(ROOT, path)
     seeds = _committed(SEED.parent, f"project-seed/ide/{path}")
-    assert ours[0] == "120000", f"{path} is committed as mode {ours[0]}, not as a symlink"
-    assert ours == seeds, f"{path} points at {ours[1]!r}; the seed's points at {seeds[1]!r}"
+    assert ours == seeds, f"{path} is {ours}; the seed's is {seeds}: copy it over"

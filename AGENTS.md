@@ -46,14 +46,12 @@ other briefing, read this file fully before your first commit or edit.
    in place, not narrated. The ADR lint enforces this over prose only, so
    quoting the list in a code span is fine.
 
-## One-time setup on a fresh clone (Windows)
+## The instruction files
 
-`CLAUDE.md` and `.github/copilot-instructions.md` are real symlinks to this
-file, not copies — POSIX checkouts resolve them with no setup. On Windows,
-enable Developer Mode (Settings → For developers) and run `git config
-core.symlinks true` once per clone, then `git checkout -- .` if the files
-were already checked out before that. The submodule is a separate clone and
-does not inherit the setting: run it inside `governance/qm` too.
+`CLAUDE.md` is a regular file holding the one line `@AGENTS.md`: an import
+the tool that reads it expands into this page, on every platform, with no
+setup. This file is the one every tool reads, and no other instruction file
+is carried.
 
 <!-- Project-specific setup commands, test commands, and conventions belong
      below this line; this seed only carries the governance-discovery part. -->
