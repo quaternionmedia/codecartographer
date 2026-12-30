@@ -124,8 +124,7 @@ test('a saved layout holding a copy is kept', async ({ page }) => {
   await loadDemo(page);
   await page.getByRole('button', { name: 'Duplicate the graph into a window of its own' }).click();
   await expect(page.locator('.lm_tab', { hasText: '◈ Graph 2' })).toHaveCount(1);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: 'Save current as default' }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('cc:gl-layout:default') ?? '')).toContain('Graph 2');
   await page.reload();
   await dismissOnboardingModal(page);
   await expect(page.locator('.lm_tab', { hasText: '◈ Graph 2' })).toHaveCount(1);

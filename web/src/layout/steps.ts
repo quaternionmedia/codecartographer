@@ -4,7 +4,7 @@
  * Open -> Browse -> Tune -> Read. They are numbered on a rail in the header,
  * the walkthrough card is a page per step, and each step owns a group of the
  * dock's windows: entering it brings that group forward, and a window the
- * reader chooses -- by its tab, from the "+" menu, or by maximising its stack
+ * reader chooses -- by its tab, from the Panels menu, or by maximising its stack
  * -- says which step they are on. The canvas alone is Read however it was
  * maximised, and restored from Read it is the step before (`layout_context.ts`).
  *
@@ -59,7 +59,7 @@ export const STEPS: readonly Step[] = [
     hint: 'Choose a repository or an example',
     icon: '📁',
     title: 'Open a source',
-    body: 'Everything starts in the Open panel: paste a GitHub URL or a local path and press → Fetch, pick an example, or press ⚡ Load Demo; files and folders from disk are added in the Files panel. ▶ Plot at its foot draws what is open, and Cancel stops it. The Estate panel and the + menu draw the estate instead. Drag a tab to move a window; + adds one.',
+    body: 'Everything starts in the Open panel: paste a GitHub URL or a local path and press → Fetch, pick an example, or press ⚡ Load Demo; files and folders from disk are added in the Files panel. ▶ Plot at its foot draws what is open, and Cancel stops it. The Estate panel and the Panels menu draw the estate instead. Drag a tab to move a window; + adds one.',
     // Every window that starts a drawing: the code map's sources, the
     // estate's seams, and the graphs kept in Graphbase.
     owns: [

@@ -203,8 +203,8 @@ test('the box takes no press meant for a window beside it', async ({ page }) => 
   await open(page);
   await page.locator('.gl-app-header__tour-btn').click();
   const place = await box(page).boundingBox();
-  const header = await page.locator('.gl-app-header__add-btn').boundingBox();
+  const header = await page.locator('.gl-app-header__panels-btn').boundingBox();
   expect(place && header && place.y > header.y + header.height).toBe(true);
-  await page.locator('.gl-app-header__add-btn').click();
-  await expect(page.locator('.gl-app-header__add-btn')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('.gl-app-header__panels-btn').click();
+  await expect(page.locator('.gl-app-header__panels-btn')).toHaveAttribute('aria-expanded', 'true');
 });

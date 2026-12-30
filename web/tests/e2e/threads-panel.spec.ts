@@ -102,8 +102,8 @@ const pathOf = (request: Request | string) => new URL(typeof request === 'string
 async function openThreads(page: Page): Promise<void> {
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Threads$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Threads$/ }).click();
   await page.locator('.gl-panel--threads').waitFor({ state: 'visible' });
 }
 

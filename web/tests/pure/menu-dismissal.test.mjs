@@ -1,5 +1,5 @@
 /**
- * The "+" menu closes on a click outside it or on Escape, and however it
+ * The Panels menu closes on a click outside it or on Escape, and however it
  * closes, it leaves nothing listening.
  *
  * **THE DEFECT THIS PINS.** The outside-click listener was registered

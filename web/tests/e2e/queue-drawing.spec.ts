@@ -81,8 +81,8 @@ async function stub(page: Page): Promise<Harness> {
 async function openHarness(page: Page): Promise<void> {
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Harness$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Harness$/ }).click();
   await page.locator('.gl-panel--harness').waitFor({ state: 'visible' });
 }
 

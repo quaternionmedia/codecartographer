@@ -86,8 +86,8 @@ async function openInteractions(page: Page, results: unknown): Promise<void> {
   await page.route('**/harness/interactions*', (route) => route.fulfill(envelope(results)));
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Interactions$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Interactions$/ }).click();
   await page.locator('.gl-panel--interactions').waitFor({ state: 'visible' });
 }
 
@@ -160,8 +160,8 @@ test('the harness that answered is named by its health answer, and one that name
   });
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Interactions$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Interactions$/ }).click();
 
   const instance = page.locator('.interactions__instance');
   await expect(instance).toHaveAttribute('data-identified', 'yes', { timeout: SETTLED });
@@ -486,8 +486,8 @@ test('unticked, a drawn graph stays as drawn while the panel reads again, and sa
   });
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Interactions$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Interactions$/ }).click();
   await page.locator('.interactions__follow').uncheck();
   await expect(page.locator('.interactions__draw-hint')).toContainText('stays as drawn until it is drawn again');
   await page.locator('.interactions__draw').click();
@@ -543,8 +543,8 @@ test('followed, a reading that lists another row draws the graph again as it was
   });
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Interactions$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Interactions$/ }).click();
   await expect(page.locator('.interactions__follow')).toBeChecked({ timeout: SETTLED });
   await expect(page.locator('.interactions__draw-hint')).toContainText(
     'the graph is drawn again when the rows the harness lists change');
@@ -587,8 +587,8 @@ test('followed, a graph the harness does not answer for again stays on the canva
   });
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Interactions$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Interactions$/ }).click();
   await page.locator('.interactions__draw').click();
   await expect(node(page, 'harness')).toHaveCount(1, { timeout: SETTLED });
 

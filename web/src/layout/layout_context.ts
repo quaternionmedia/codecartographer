@@ -14,7 +14,7 @@
 
 import m from 'mithril';
 import { LayoutConfig as GLLayoutConfig, LayoutManager } from 'golden-layout';
-import type { ContentItem, LayoutConfig, ResolvedLayoutConfig, Stack } from 'golden-layout';
+import type { ComponentItem, ContentItem, LayoutConfig, ResolvedLayoutConfig, Stack } from 'golden-layout';
 
 import { ICell, ICellState } from '../state/cell_state';
 import { StateController } from '../state/state_controller';
@@ -69,7 +69,7 @@ export type { DockPanelId } from './panel_registry';
 
 // ── Layout helpers ───────────────────────────────────────────────────────────
 
-/** localStorage key for the user-saved default Golden Layout configuration. */
+/** localStorage key for the arrangement this browser keeps. */
 const SAVED_LAYOUT_KEY = 'cc:gl-layout:default';
 
 // The menu's registry name, as the backend spells it. One rule in
@@ -269,6 +269,8 @@ export class LayoutContext {
     // sight while it is the tab in front (`syncDuplicateControl`).
     layoutManager?.on('stateChanged', () => this.syncDuplicateControl());
     layoutManager?.on('activeContentItemChanged', () => this.syncDuplicateControl());
+    clearTimeout(this._keeping);
+    layoutManager?.on('stateChanged', () => this._keepLayoutSoon());
     if (!layoutManager) this._duplicateControl?.remove();
   }
 
@@ -309,7 +311,7 @@ export class LayoutContext {
 
   /**
    * Open a panel: bring it to the front when it is in the layout, add it when
-   * it is not. The one way a window opens: the "+" menu, an Estate row, View ▸
+   * it is not. The one way a window opens: the Panels menu, an Estate row, View ▸
    * Compare and a source that loads data for a panel all call this.
    *
    * An added panel joins the stack whose tab the reader last clicked, or else
@@ -337,7 +339,20 @@ export class LayoutContext {
   }
 
   /**
-   * Open a window the reader chose from the "+" menu: as `openPanel`, and
+   * Bring forward a window the reader chose by its tab from the keyboard: as a
+   * click on the tab does, the step following a window that a step owns. A copy
+   * of the graph is no panel, and only comes forward.
+   */
+  public chooseItem(item: ComponentItem): void {
+    const panelId = this.openPanelIds().find(
+      (id) => this._layoutManager?.findFirstComponentItemById(id) === item,
+    );
+    if (panelId) this.chooseWindow(panelId);
+    else (item.parent as unknown as Stack).setActiveComponentItem(item, true);
+  }
+
+  /**
+   * Open a window the reader chose from the Panels menu: as `openPanel`, and
    * the step follows it, as choosing its tab does.
    */
   public chooseWindow(panelId: DockPanelId): void {
@@ -565,12 +580,6 @@ export class LayoutContext {
       .filter((id) => !!this._layoutManager!.findFirstComponentItemById(id));
   }
 
-  /** Registered panels not in the layout, closed ones included — what the "+" menu offers. */
-  public addablePanels() {
-    const open = new Set(this.openPanelIds());
-    return PanelRegistry.all().filter((def) => !open.has(def.id));
-  }
-
   // ── The tour ───────────────────────────────────────────────────────────────
 
   /**
@@ -709,12 +718,10 @@ export class LayoutContext {
     const saved = readSavedLayout(raw, [...PanelRegistry.all().map((def) => def.id), GRAPH_COPY]);
     if (saved.kind === 'usable') {
       if (saved.renamed.length) this._keepRenamedLayout(saved.config, saved.renamed);
-      // **SAVED AS GOLDEN LAYOUT SAVES IT, READ AS IT READS ONE.** "Save
-      // current as default" kept the resolved layout `toConfig` gives, with
-      // its sizes as numbers, and `loadLayout` reads them as strings: every
-      // saved layout was refused on the next visit ("value.trimStart is not a
-      // function") and dropped for the default. One saved that way is read
-      // back through Golden Layout's own conversion.
+      // The resolved layout `toConfig` gives has its sizes as numbers, and
+      // `loadLayout` reads them as strings and refuses it ("value.trimStart is
+      // not a function"). One kept that way is read back through Golden
+      // Layout's own conversion.
       return (saved.config as { resolved?: unknown }).resolved === true
         ? GLLayoutConfig.fromResolved(saved.config as unknown as ResolvedLayoutConfig)
         : saved.config as LayoutConfig;
@@ -744,24 +751,36 @@ export class LayoutContext {
     ToastManager.show(`The saved layout was not loaded: ${why}. Showing the default.`, 8_000);
   }
 
-  /** Persist the live layout (panel arrangement + sizes) as the local default. */
-  public saveLayoutAsDefault(): void {
-    if (!this._layoutManager) return;
+  /** The wait before the arrangement is kept; a drag changes it many times. */
+  private _keeping: ReturnType<typeof setTimeout> | undefined;
+
+  private _keepLayoutSoon(): void {
+    clearTimeout(this._keeping);
+    this._keeping = setTimeout(() => this._keepLayout(), 250);
+  }
+
+  /**
+   * Keep the arrangement -- which windows, where, at what size -- for the next
+   * visit in this browser. One with a window popped out is not kept: a page
+   * that opened with it would ask the browser for a popup nobody clicked for.
+   */
+  private _keepLayout(): void {
+    const layout = this._layoutManager;
+    if (!layout?.isInitialised || layout.openPopouts.length) return;
     try {
       // As `loadLayout` reads a layout, not as `toConfig` resolves one.
-      localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify(GLLayoutConfig.fromResolved(this._layoutManager.toConfig())));
-      ToastManager.show('Layout saved as default');
+      localStorage.setItem(SAVED_LAYOUT_KEY, JSON.stringify(GLLayoutConfig.fromResolved(layout.toConfig())));
     } catch {
-      ToastManager.show('Could not save layout');
+      /* storage blocked, or caught mid-change: the next change keeps it */
     }
   }
 
-  /** Drop the saved default and reload the built-in layout, on step 1, as a page opens. */
+  /** Forget the kept arrangement and load the built-in one, on step 1, as a page opens. */
   public resetLayoutToBuiltinDefault(): void {
     localStorage.removeItem(SAVED_LAYOUT_KEY);
     this._layoutManager?.loadLayout(DEFAULT_LAYOUT_CONFIG);
     this.enterStep(FIRST_STEP);
-    ToastManager.show('Layout reset to built-in default');
+    ToastManager.show('Layout reset');
   }
 
   /** Build the ControlPanelContent object from the current cell state. */
@@ -2030,6 +2049,8 @@ export class LayoutContext {
       onThemeChange: (theme: string) => {
         if (this.appState.state.selectedRenderer === 'notebook' && this.appState.state.graphData)
           this.actions.plot.createGraphVnode();
+        // A name on the canvas is drawn in the theme's colour, not styled by it.
+        this._streamingRenderer?.updateStyling({ labelColor: this.appState.state.graphStyling.labelColor });
       },
 
       onGraphStylingChange: async (options) => {

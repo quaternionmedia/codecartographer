@@ -51,24 +51,25 @@ async function tabGaps(page: Page): Promise<TabGap[]> {
 }
 
 /**
- * Open every window the + menu offers, until it says none is left, with one
- * click on + each time, and call `opened` after each.
+ * Open every window the Panels menu says is closed, until none is, with one
+ * click on the button each time, and call `opened` after each.
  *
- * Mutation: drop the disarm from `add_panel_menu.ts`'s `onremove` -- the
+ * Mutation: drop the disarm from `panels_menu.ts`'s `onremove` -- the
  * item's click leaves the outside-click listener armed, it closes the next
  * menu as it opens, and this waits for a menu that never shows.
  */
 async function openEveryWindow(page: Page, opened: () => Promise<void>): Promise<void> {
   for (;;) {
-    await page.locator('.gl-app-header__add-btn').click();
-    const menu = page.locator('.gl-add-panel-menu');
+    await page.locator('.gl-app-header__panels-btn').click();
+    const menu = page.locator('.gl-panels-menu');
     await expect(menu).toBeVisible();
-    if (await menu.locator('.gl-add-panel-menu__empty').count()) {
+    const closed = menu.locator('[data-open="false"] .gl-panels-menu__item');
+    if (await closed.count() === 0) {
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       return;
     }
-    await menu.locator('.gl-add-panel-menu__item').first().click();
+    await closed.first().click();
     await opened();
   }
 }
@@ -194,4 +195,26 @@ test("every tab's ✕ is clear of its header's controls, in a narrow stack too",
   await check('the Files stack narrowed');
 
   expect(covered, "a ✕ under its header's controls, or a title squeezed").toEqual([]);
+});
+
+test('a stack\'s tabs are walked, chosen and closed by keyboard', async ({ page }) => {
+  // Mutations, in dock_keys.ts: drop the arrows -- Graph Settings never takes
+  // the focus; drop `tab.focus()` after a choice -- the next Delete reaches the
+  // page; have a choice only bring the tab forward -- the rail stays on Open.
+  await page.goto('/');
+  await dismissOnboardingModal(page);
+  const tab = (name: RegExp) => page.getByRole('tab', { name });
+  await expect(tab(/Open$/)).toHaveAttribute('aria-selected', 'true');
+  await tab(/Open$/).focus();
+  await page.keyboard.press('ArrowRight');
+  const settings = tab(/^Graph Settings$/);
+  await expect(settings).toBeFocused();
+  await expect(settings).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('Enter');
+  await expect(settings).toHaveAttribute('aria-selected', 'true');
+  await expect(settings).toBeFocused();
+  await expect(page.locator('.gl-steps__step--current')).toContainText('Tune');
+  await page.keyboard.press('Delete');
+  await expect(settings).toHaveCount(0);
+  await expect(page.locator('.gl-app-header__panels-btn')).toBeFocused();
 });

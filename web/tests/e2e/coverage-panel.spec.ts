@@ -56,8 +56,8 @@ const rows = (page: Page, section: string) =>
 async function openCoverage(page: Page): Promise<void> {
   await page.goto('/');
   await dismissOnboardingModal(page);
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: /^Coverage$/ }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: /^Coverage$/ }).click();
   await page.locator('.gl-panel--coverage').waitFor({ state: 'visible' });
 }
 

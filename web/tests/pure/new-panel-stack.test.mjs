@@ -1,5 +1,5 @@
 /**
- * Where a window the "+" menu opens is added: beside the stack whose tab the
+ * Where a window the Panels menu opens is added: beside the stack whose tab the
  * reader last clicked, else in the fullest stack, and never over the canvas
  * while another stack exists.
  *

@@ -110,8 +110,8 @@ async function stub(page: Page, how: Stubs = {}): Promise<Request[]> {
 }
 
 async function openPanel(page: Page, label: RegExp, panelClass: string): Promise<void> {
-  await page.locator('.gl-app-header__add-btn').click();
-  await page.locator('.gl-add-panel-menu__item', { hasText: label }).click();
+  await page.locator('.gl-app-header__panels-btn').click();
+  await page.locator('.gl-panels-menu__item', { hasText: label }).click();
   await page.locator(panelClass).waitFor({ state: 'visible' });
 }
 

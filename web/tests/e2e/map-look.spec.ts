@@ -15,8 +15,8 @@ import { dismissOnboardingModal, stubWideCodeMap } from './helpers';
 
 const SETTLED = 30_000;
 
-/** The deep blue the QM theme draws the canvas on, and its names' light yellow. */
-const QM_GROUND = 'rgb(11, 26, 61)';
+/** The palette's dark ground, which the QM theme draws the canvas on, and its names' light yellow. */
+const QM_GROUND = 'rgb(13, 17, 24)';
 const QM_NAMES = 'rgb(251, 241, 199)';
 
 async function drawEveryFamily(page: Page): Promise<void> {
@@ -25,7 +25,7 @@ async function drawEveryFamily(page: Page): Promise<void> {
   await expect(page.locator('.compound-group circle').first()).toBeAttached({ timeout: SETTLED });
 }
 
-test('the window opens in the QM theme: a deep blue canvas, and a map named in light yellow', async ({ page }) => {
+test('the window opens in the QM theme: the palette\'s dark canvas, and a map named in light yellow', async ({ page }) => {
   // Mutation: open in Forest, as the window did -- the theme is not QM, and
   // this fails. Mutation: draw the canvas's names in Graph Settings' starting
   // colour as given -- they are the Terminal theme's green, and this fails.
@@ -194,4 +194,17 @@ test('a map drawn already framed names none of its small nodes as its last is dr
   const named = await page.locator('.graphRenderer svg .labels text').evaluateAll((texts) => texts
     .filter((t) => getComputedStyle(t).display !== 'none' && t.getAttribute('visibility') !== 'hidden').length);
   expect(named).toBe(0);
+});
+
+test('a theme chosen redraws the names already on the canvas', async ({ page }) => {
+  // Mutation: leave the drawn names out of `onThemeChange` -- they keep the
+  // dark theme's light yellow on the light ground, and this fails.
+  await drawEveryFamily(page);
+  await page.locator('.lm_tab', { hasText: 'Graph Settings' }).click();
+  const light = page.locator('.gl-panel--controls-graph-settings').getByRole('button', { name: 'Light', exact: true });
+  if (!(await light.isVisible())) await page.locator('.gl-panel--controls-graph-settings').getByText('Theme', { exact: true }).click();
+  await light.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const names = () => page.locator('.graphRenderer svg text[data-node-id]').first().evaluate((el) => getComputedStyle(el).fill);
+  await expect.poll(names).toBe('rgb(20, 25, 34)');
 });

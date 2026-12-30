@@ -12,7 +12,7 @@ import type { LayoutConfig } from 'golden-layout';
  *   • estate-panel    — bottom tab: which seams are up, before anything is drawn
  *
  * The other estate panels (Topology, Capabilities, Overview) are reached from
- * the "+" menu or from a live row in the Estate panel; they are not opened by
+ * the Panels menu or from a live row in the Estate panel; they are not opened by
  * default because each asks its seam on open, and a fresh workstation has none.
  */
 export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
