@@ -925,9 +925,8 @@ with what `cargo metadata` says rather than only drawable.
 
 ### GET `/show/subjects`
 
-What the show seam can draw, read from the corpus's `families.json`, roster,
-inventory, interop registry and palette: `families` (each with `name`,
-`drives`, `within`, `subfamilies`, its `hue`, and `members` and `all_members`,
+What the show seam can draw, read from the map the corpus's `ci/systems.py`
+prints: `families` (each with `name`, `drives`, `within`, `subfamilies`, its `hue`, and `members` and `all_members`,
 which are counts: of the members it names itself, and of those with its
 subfamilies' members),
 `projects` (each public repository a family or the roster names, with its
@@ -935,25 +934,26 @@ subfamilies' members),
 checkout has no `project/codecartographer` branch and so holds too few project
 branches to say, as a shallow or single-branch checkout does -- `phase`,
 `description` and `views`), `unstated` and `private` (counted, never named),
-`provenance` (the families document's path, printed from `~` when a
+`provenance` (the map script's path, printed from `~` when a
 `CODECARTO_CORPUS` checkout is under the home directory, the corpus `commit`,
 its `schema`, and whether `CODECARTO_CORPUS` replaced the pin) and `notes` for
-any input it could not read.
+anything the map leaves out.
 
 ### GET `/show/index/gjgf?layout=&palette_id=`
 
 Every family at once as `GraphData`: each family a node at its nesting depth,
 each member inside the one family that claims it, and a member two families
 claim drawn once, outside both outlines, with a `member_of` edge to each. Every
-edge carries `basis` -- `claim` (the families document), `declared` (the
-interop registry, labelled with the surface's protocol) or `measured` (a
-member's manifests at its default branch name another estate repository by its
+edge carries `basis` -- `claim` (a family's), `declared` (a link in the
+corpus's map, from what gives to what uses it, labelled with what passes),
+`planned` (one the map says is to come; drawn dashed, its `hover` saying what it
+still needs) or `measured` (a member's manifests at its default branch name another estate repository by its
 host URL; drawn dashed, and never used to place a member). A clone's default
 branch is its `origin/HEAD`, or the checked-out `HEAD` when it has no
 `origin/HEAD`. `metadata.kind` is
-`"show"`; `metadata.undeclared` lists measured links no surface declares, and
-`metadata.unread` the members nothing was measured for: each with no clone
-beside this one or one git could not read, or every member when the inventory
+`"show"`; `metadata.undeclared` lists measured links the map does not declare in
+either direction, and `metadata.unread` the members nothing was measured for: each with no clone
+beside this one or one git could not read, or every member when the map
 names no organisation to match a URL by, which a note and the caveat say.
 
 ### GET `/show/corpus/gjgf?layout=&palette_id=`
@@ -981,7 +981,8 @@ declare answers `unreadable` with the ones it does.
 
 One repository's place in the estate: its families, its `phase` and `attention`
 claims beside its measured `recency`, its records on `project/<name>` with each
-one's status, its capabilities, and the surfaces it sits on. A private member,
+one's status, its capabilities, and the links it is an end of. An end that
+is no repository of the organisation's is a node of kind `outside`. A private member,
 or a name no family or roster entry gives, answers `unreadable`.
 
 ### GET `/show/project/{name}/views`
@@ -997,10 +998,10 @@ components). A view that cannot be drawn carries `available: false`, a
 `problem` and a `remedy`.
 
 The corpus is read from `CODECARTO_CORPUS` when it is set, else the
-`governance/qm` submodule. A families document that is missing, not UTF-8, not a
-JSON object, or at a schema this window does not draw, answers `unreadable`
-rather than an empty estate. A roster, inventory, interop registry or palette
-that is missing, not UTF-8 or not a mapping is left out with a note.
+`governance/qm` submodule. Its `ci/systems.py` is run to make the map, and
+run again only when it or a file the map was read from changes. A checkout
+without that script, a script that fails, or a map at a schema this window does
+not draw answers `unreadable` rather than an empty estate.
 
 At `layout=Compound`, the layout the Show panel opens in, the three drawing
 routes re-place their nodes after the layout runs

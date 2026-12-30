@@ -186,7 +186,7 @@ def test_the_show_views_name_the_floor_the_code_view_is_held_to(tmp_path, monkey
     from codecarto.services import show_service
 
     class Reading:
-        ok, org, inventory, source = True, "example", {"alpha"}, "families.json"
+        ok, org, inventory, source = True, "example", {"alpha"}, "ci/systems.py"
     monkeypatch.setattr(show_service, "read", lambda *a, **k: Reading())
     monkeypatch.setattr(show_service, "projects", lambda reading: ["alpha"])
     monkeypatch.setattr(show_router.clones, "find", lambda name: None)

@@ -927,7 +927,7 @@ def show():
 
 @show.command("export")
 @click.option("--corpus", type=click.Path(exists=True, file_okay=False), required=True,
-              help="A checkout of the governance corpus, whose families.json names the subjects")
+              help="A checkout of the governance corpus, whose map (ci/systems.py) names the subjects")
 @click.option("--subject", default="all", show_default=True,
               help="all, or index, family:<name> and project:<name>, comma-separated")
 @click.option("--out", type=click.Path(file_okay=False), required=True,

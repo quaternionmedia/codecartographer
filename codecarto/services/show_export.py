@@ -15,7 +15,7 @@ subjects' documents current.
 
 **NOTHING MACHINE-SCOPED IS WRITTEN.** A document names the corpus by its host
 repository and commit. The backend names what it read by where it sits on this
-disk (`~/repos/qm/qm/families.json`), which is right for a window and wrong
+disk (`~/repos/qm/qm/ci/systems.py`), which is right for a window and wrong
 for a committed file, so `scrub` refuses any home or drive path anywhere in a
 document.
 """

@@ -2,14 +2,14 @@
 
 **THE TESTS WORTH READING ARE ABOUT WHAT THE PICTURE MUST NOT ASSERT.** A
 repository in two families placed inside one outline, a measured dependency
-moving a member, a private member drawn by name, a families document this
+moving a member, a private member drawn by name, a map this
 window cannot read drawn as an empty estate. Each is the easy implementation,
 and each produces a picture that looks like an answer.
 
 The corpus here is invented and small, so every fact a test relies on is on
 the page. The vocabulary -- which families exist, which sits within which --
-belongs to the corpus, and the corpus's own `ci/families.py` tests it; what is
-tested here is that this window draws what it was given and adds nothing.
+belongs to the corpus, which tests the script that states it; `ci/systems.py`
+here is a stub that prints the map beside it. What is tested here is that this window draws what it was given and adds nothing.
 
 THE MUTATIONS, quoted as they printed:
 
@@ -28,7 +28,7 @@ A private member labelled with its reference:
     AssertionError: a private member was drawn by name
     assert 'private-07' == 'a private member'
 
-The schema check reduced to "is an integer":
+The schema check left out:
 
     AssertionError: a schema this window does not read drew a graph
     assert None is True
@@ -36,10 +36,11 @@ The schema check reduced to "is an integer":
 
 from __future__ import annotations
 
+import copy
 import json
 import math
+import os
 import subprocess
-import textwrap
 from pathlib import Path
 
 import pytest
@@ -48,58 +49,66 @@ from fastapi.testclient import TestClient
 from codecarto.main import app
 from codecarto.services import show_layout, show_service
 
-FAMILIES = {
-    "schema": 2,
-    "generated_at": "2026-10-23T00:00:00Z",
-    "reading": {"do_not": "read a family as attention"},
+
+def _system(name: str, *family: str, **more) -> dict:
+    return {"id": name, "private": False, "on_host": False, "rostered": True,
+            "family": list(family), "what": "", "note": "", "phase": None, "phase_source": None,
+            "role": "unmanaged", "attention": "unstated", "recency": "unknown", **more}
+
+
+MAP = {
+    "schema": "systems/1",
+    "read_from": ["ci/workspace.yaml", "status/inventory.yaml"],
+    "as_of": "2026-10-23T00:00:00Z",
+    "org": "example",
     "families": [
-        {"name": "core", "drives": "the corpus", "within": None, "subfamilies": [],
-         "members": ["qm", "alpha", "beta"], "all_members": ["qm", "alpha", "beta"]},
-        {"name": "performing", "drives": "a show", "within": None,
-         "subfamilies": ["sound"], "members": ["hub"],
-         "all_members": ["hub", "gamma", "private-07", "delta"]},
+        {"name": "core", "drives": "the corpus", "within": None, "colours": ["#111111", "#2a61bd"]},
+        {"name": "performing", "drives": "a show", "within": None, "colours": ["#222222", "#f2aa4c"]},
         {"name": "sound", "drives": "the sound", "within": "performing",
-         "subfamilies": [], "members": ["gamma", "private-07", "delta"],
-         "all_members": ["gamma", "private-07", "delta"]},
-        {"name": "irl", "drives": "matter", "within": None, "subfamilies": [],
-         "members": ["delta"], "all_members": ["delta"]},
+         "colours": ["#0a6f6b", "#43c6bf"]},
+        {"name": "irl", "drives": "matter", "within": None, "colours": ["#333333", "#dd9b63"]},
     ],
-    "unstated": ["loner"],
-}
-
-ROSTER = """\
-    schema: 1
-    repositories:
-      - {name: qm, role: corpus}
-      - {name: alpha, role: project, phase: v0.0.1, phase_source: stated, attention: active, family: core}
-      - {name: beta, role: unmanaged, family: core}
-      - {name: gamma, role: unmanaged, family: sound}
-      - {name: delta, role: unmanaged, family: [sound, irl]}
-      - {name: hub, role: unmanaged, family: performing}
-      - {name: loner, role: unmanaged}
-      - {ref: private-07, role: unmanaged, family: sound}
-"""
-
-INVENTORY = {
-    "schema": 1,
-    "generator": {"org": "example"},
-    "repositories": [
-        {"name": "alpha", "private": False, "description": "the first", "recency": "live"},
-        {"name": "gamma", "private": False, "description": "", "recency": "cold"},
+    "systems": [
+        _system("qm", "core", role="corpus"),
+        _system("alpha", "core", role="project", phase="v0.0.1", phase_source="stated",
+                attention="active", on_host=True, what="the first", recency="live"),
+        _system("beta", "core"),
+        _system("gamma", "sound", on_host=True, recency="cold"),
+        _system("delta", "sound", "irl"),
+        _system("hub", "performing"),
+        _system("loner"),
+        _system("private-07", "sound", private=True, on_host=True),
+        _system("stray", rostered=False, on_host=True),
+    ],
+    "outside": [{"id": "Elsewhere", "name": "Else Where", "url": "https://example.org/e"}],
+    "links": [
+        {"from": "beta", "to": "alpha", "what": "The beta-contract, at a version it pins",
+         "source": "ci/interop-registry.yaml"},
+        {"from": "hub", "to": "gamma", "what": "Planned: the contract", "planned": True,
+         "needs": ["a stand-in for its hardware", "tests"], "source": "ci/family-demo.yaml"},
+        {"from": "Elsewhere", "to": "hub", "what": "Scripts", "source": "ci/credits-registry.yaml"},
     ],
 }
 
-INTEROP = """\
-    schema: 1
-    surfaces:
-      - id: beta-contract
-        protocol: HTTP + schema
-        publisher: {repo: beta, file: vectors.json, json_key: version}
-        implementations:
-          - {repo: alpha, file: test.py, pattern: "x"}
+# The corpus's script, as far as this window can tell: it prints the map as
+# JSON. It counts its own runs, so a test can say when the map was made again.
+SCRIPT = """\
+import pathlib
+import sys
+here = pathlib.Path(__file__).parent
+with open(here / "runs", "a") as runs:
+    runs.write("x")
+sys.stdout.buffer.write((here / "map.json").read_bytes())
 """
 
-PALETTE = 'FAMILY = {"core": ("#111111", "#2a61bd"), "sound": ("#0a6f6b", "#43c6bf")}\n'
+
+def _write(corpus: Path, document) -> None:
+    (corpus / "ci" / "map.json").write_text(json.dumps(document), encoding="utf-8")
+
+
+def _runs(corpus: Path) -> int:
+    runs = corpus / "ci" / "runs"
+    return len(runs.read_text()) if runs.exists() else 0
 
 
 def _git(where: Path, *args: str) -> None:
@@ -119,11 +128,13 @@ def corpus(tmp_path: Path) -> Path:
     root = tmp_path / "qm"
     (root / "ci").mkdir(parents=True)
     (root / "status").mkdir()
-    (root / "families.json").write_text(json.dumps(FAMILIES), encoding="utf-8")
-    (root / "ci" / "workspace.yaml").write_text(textwrap.dedent(ROSTER), encoding="utf-8")
-    (root / "status" / "inventory.yaml").write_text(json.dumps(INVENTORY), encoding="utf-8")
-    (root / "ci" / "interop-registry.yaml").write_text(textwrap.dedent(INTEROP), encoding="utf-8")
-    (root / "ci" / "palette.py").write_text(PALETTE, encoding="utf-8")
+    (root / "ci" / "systems.py").write_text(SCRIPT, encoding="utf-8")
+    for name in MAP["read_from"]:
+        (root / name).write_text("", encoding="utf-8")
+    # Older than any read, as a checkout's files are.
+    for path in (root / "ci" / "systems.py", *(root / name for name in MAP["read_from"])):
+        os.utime(path, (1_700_000_000, 1_700_000_000))
+    _write(root, MAP)
     return root
 
 
@@ -171,59 +182,83 @@ def _edges(results: dict) -> list[dict]:
 
 # --- absences ---------------------------------------------------------------
 
-def test_a_missing_families_document_is_a_sentence(tmp_path, monkeypatch):
+def test_a_corpus_with_no_map_script_is_a_sentence(tmp_path, monkeypatch):
+    """Mutation: run the script without looking for it. The interpreter's exit
+    code 2 is the problem, which says nothing of the pin, and this fails."""
     monkeypatch.setenv("CODECARTO_CORPUS", str(tmp_path / "empty"))
     results = _results(TestClient(app), "/show/index/gjgf")
     assert results.get("unreadable") is True
-    assert "families document" in results["problem"]
+    assert "no map script" in results["problem"]
+    assert "governance pin" in results["problem"] and "CODECARTO_CORPUS" in results["problem"]
+    assert results["remedy"]
     assert "graph" not in results
 
 
-def test_a_schema_this_window_does_not_read_draws_nothing(corpus, monkeypatch):
-    document = dict(FAMILIES, schema=3)
-    (corpus / "families.json").write_text(json.dumps(document), encoding="utf-8")
+@pytest.mark.parametrize("script", [
+    "raise FileNotFoundError(__file__)\n",
+    "import sys; print('{}'); sys.exit(3)\n",
+], ids=["it raises", "it exits non-zero"])
+def test_a_map_script_that_fails_is_a_sentence_naming_no_home(corpus, tmp_path, monkeypatch, script):
+    """Mutations: ignore the exit code, and the second is called a schema this
+    window does not read; repeat what the script printed, and the traceback's
+    home directory is in the problem."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    (corpus / "ci" / "systems.py").write_text(script, encoding="utf-8")
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    results = _results(TestClient(app), "/show/index/gjgf")
+    assert results.get("unreadable") is True
+    assert "~/qm/ci/systems.py failed" in results["problem"]
+    assert tmp_path.name not in results["problem"]
+
+
+def test_a_map_script_that_does_not_finish_is_a_sentence(corpus, monkeypatch):
+    """Mutation: let the timeout raise. The route answers 500, and this fails."""
+    (corpus / "ci" / "systems.py").write_text("import time; time.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(show_service, "MAP_TIMEOUT", 0.5)
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    results = _results(TestClient(app), "/show/index/gjgf")
+    assert results.get("unreadable") is True
+    assert "did not finish" in results["problem"]
+
+
+@pytest.mark.parametrize("schema", ["systems/2", 1, None])
+def test_a_schema_this_window_does_not_read_draws_nothing(corpus, monkeypatch, schema):
+    """Mutation: leave the schema check out. The map draws, and this fails."""
+    _write(corpus, dict(MAP, schema=schema))
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     results = _results(TestClient(app), "/show/index/gjgf")
     assert results.get("unreadable") is True, \
         "a schema this window does not read drew a graph"
-    assert "schema 3" in results["problem"]
+    assert f"schema {schema!r}" in results["problem"]
+    assert "governance pin" in results["problem"]
 
 
-_FAMILY_OF_OTHER_SHAPES = {"schema": 2, "families": [
-    {"name": "core", "drives": "x", "within": ["y"], "members": 5, "subfamilies": 5,
-     "all_members": 5}], "unstated": 5}
+def _changed(**parts) -> bytes:
+    return json.dumps({**MAP, **parts}).encode()
 
 
-@pytest.mark.parametrize(("name", "content", "answer"), [
-    ("families.json", b"[]", "unreadable"),
-    ("families.json", b"\xff\xfe{}", "unreadable"),
-    ("families.json", b'{"schema": 2, "families": 5}', "unreadable"),
-    ("families.json", json.dumps(_FAMILY_OF_OTHER_SHAPES).encode(), "drawn"),
-    ("ci/workspace.yaml", b"- a list\n", "noted"),
-    ("ci/workspace.yaml", b"\xff\n", "noted"),
-    ("ci/workspace.yaml", b"repositories: 5\n", "drawn"),
-    ("status/inventory.yaml", b"- a list\n", "noted"),
-    ("status/inventory.yaml", b'{"generator": ["example"], "repositories": 5}', "noted"),
-    ("ci/interop-registry.yaml", b"- a list\n", "noted"),
-    ("ci/interop-registry.yaml",
-     b"surfaces:\n  - {id: s, publisher: beta, implementations: [alpha, 5]}\n", "drawn"),
-    ("ci/palette.py", b"FAMILY = []\n", "noted"),
-    ("ci/palette.py", b"\xff\n", "noted"),
-    ("ci/capability-registry.yaml", b"- a list\n", "drawn"),
-    ("ci/capability-registry.yaml", b"\xff\n", "drawn"),
-], ids=["families a list", "families not utf-8", "families' families a number",
-        "a family's fields", "roster a list", "roster not utf-8", "roster's rows a number",
-        "inventory a list", "inventory's generator a list", "registry a list",
-        "a surface's ends", "palette a list", "palette not utf-8",
-        "capabilities a list", "capabilities not utf-8"])
-def test_a_document_of_another_shape_answers_rather_than_failing(corpus, monkeypatch,
-                                                                 name, content, answer):
-    # Each read called `.get` on whatever parsed, iterated whatever a key
-    # held, and decoded as UTF-8 with nothing to catch it, so a list where a
-    # mapping belongs, a number where a list does, or a file that is not
-    # UTF-8 raised, and the route answered 500. Broken by taking any one of
-    # the shape checks out, its case raises again.
-    (corpus / name).write_bytes(content)
+@pytest.mark.parametrize(("content", "answer"), [
+    (b"", "unreadable"),
+    (b"[]", "unreadable"),
+    (b"\xff\xfe{}", "unreadable"),
+    (_changed(families=5), "unreadable"),
+    (_changed(systems={}), "unreadable"),
+    (_changed(families=[5, {}, {"name": "core", "drives": 5, "within": ["y"], "colours": 5}]), "noted"),
+    (_changed(systems=[5, {}, _system("alpha", "core", "core", "undeclared", phase=5),
+                       {**_system("beta"), "family": 5}]), "noted"),
+    (_changed(links=5, outside=5, read_from=5), "drawn"),
+    (_changed(links=[5, {}, {"from": ["alpha"], "to": "beta"}, {"from": "alpha", "to": "nobody"},
+                     {"from": "alpha", "to": "beta", "planned": True, "needs": 5}]), "noted"),
+    (_changed(outside=[5, {}, {"id": "Elsewhere"}]), "drawn"),
+    (_changed(org=["example"]), "noted"),
+], ids=["nothing", "a list", "not utf-8", "families a number", "systems a mapping",
+        "a family's fields", "a system's fields", "links a number", "a link's ends",
+        "an outside end's fields", "the organisation a list"])
+def test_a_map_of_another_shape_answers_rather_than_failing(corpus, monkeypatch, content, answer):
+    """Mutation: take any one of the shape checks out of `_map` or `read`. Its
+    case raises, the route answers 500, and this fails."""
+    (corpus / "ci" / "map.json").write_bytes(content)
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     monkeypatch.setenv("CODECARTO_REPO_ROOTS", str(corpus.parent / "no-clones"))
     client = TestClient(app)
@@ -232,12 +267,68 @@ def test_a_document_of_another_shape_answers_rather_than_failing(corpus, monkeyp
         results = _results(client, url)
         if answer == "unreadable":
             assert results.get("unreadable") is True, url
-            assert "families.json" in results["problem"], url
+            assert "ci/systems.py" in results["problem"], url
         else:
             assert not results.get("unreadable"), f"{url}: {results.get('problem')}"
-    if answer == "noted":
-        notes = _results(client, "/show/subjects")["notes"]
-        assert any(name in note for note in notes), notes
+    if answer != "unreadable":
+        assert bool(_results(client, "/show/subjects")["notes"][:-1]) == (answer == "noted")
+
+
+@pytest.mark.parametrize("content", [b"- a list\n", b"\xff\n"], ids=["a list", "not utf-8"])
+def test_a_capability_registry_of_another_shape_answers_rather_than_failing(
+        corpus, monkeypatch, content):
+    """Mutation: take a shape check out of `capability_service.read`. The
+    project's route answers 500, and this fails."""
+    (corpus / "ci" / "capability-registry.yaml").write_bytes(content)
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    assert "graph" in _results(TestClient(app), "/show/project/alpha/gjgf")
+
+
+# --- when the map is made ----------------------------------------------------
+
+@pytest.mark.parametrize("name", ["ci/workspace.yaml", "ci/systems.py"])
+def test_the_map_is_made_again_when_a_file_it_was_read_from_changes(corpus, name):
+    """Mutations: keep no map, and the second read runs the script; stamp the
+    script alone, or `read_from` alone, and a change to the other is not seen."""
+    assert "loner" in show_service.read(corpus).unstated
+    show_service.read(corpus)
+    assert _runs(corpus) == 1, "a map nothing changed was made again"
+    # A file the map does not name is not one it was read from.
+    (corpus / "ci" / "other.yaml").write_text("x", encoding="utf-8")
+    _write(corpus, dict(MAP, systems=[_system("newcomer")]))
+    assert show_service.read(corpus).unstated == ["loner"]
+    os.utime(corpus / name, (1_700_000_100, 1_700_000_100))
+    assert show_service.read(corpus).unstated == ["newcomer"], f"a change to {name} was not seen"
+    assert _runs(corpus) == 2
+
+
+def test_a_file_that_changed_while_the_map_was_made_is_read_again(corpus):
+    """Mutation: keep every map. One made while a file changed is kept with the
+    file's later time, the change is never seen, and this fails."""
+    later = 4_000_000_000
+    os.utime(corpus / "ci" / "workspace.yaml", (later, later))
+    show_service.read(corpus)
+    show_service.read(corpus)
+    assert _runs(corpus) == 2
+
+
+def test_a_map_is_read_as_utf_8_and_leaves_no_file_in_the_corpus(corpus, monkeypatch):
+    """Mutations: leave the child's encoding to the platform, and on Windows the
+    dash is no UTF-8; let it write compiled files, and `__pycache__` is left."""
+    for name in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX"):
+        monkeypatch.delenv(name, raising=False)
+    (corpus / "ci" / "helper.py").write_text("", encoding="utf-8")
+    (corpus / "ci" / "systems.py").write_text(
+        "import helper, json, pathlib\n"
+        "text = (pathlib.Path(__file__).parent / 'map.json').read_text(encoding='utf-8')\n"
+        "print(json.dumps(json.loads(text), ensure_ascii=False))\n", encoding="utf-8")
+    document = copy.deepcopy(MAP)
+    document["families"][0]["drives"] = "the corpus — all of it"
+    _write(corpus, document)
+    reading = show_service.read(corpus)
+    assert reading.ok, reading.reason
+    assert reading.families["core"].drives == "the corpus — all of it"
+    assert not (corpus / "ci" / "__pycache__").exists()
 
 
 def test_a_status_line_with_no_cell_is_unstated(corpus, monkeypatch):
@@ -324,11 +415,9 @@ def test_a_private_member_two_families_claim_is_counted_and_drawn_once(corpus, m
     # counted twice and given each `member_of` edge twice. Broken by counting
     # claims rather than members, `private` is 2; by walking the claims, the
     # edges are four.
-    document = json.loads(json.dumps(FAMILIES))
-    irl = next(f for f in document["families"] if f["name"] == "irl")
-    irl["members"].append("private-07")
-    irl["all_members"].append("private-07")
-    (corpus / "families.json").write_text(json.dumps(document), encoding="utf-8")
+    document = copy.deepcopy(MAP)
+    next(s for s in document["systems"] if s["id"] == "private-07")["family"].append("irl")
+    _write(corpus, document)
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     monkeypatch.setenv("CODECARTO_REPO_ROOTS", str(corpus.parent / "no-clones"))
     client = TestClient(app)
@@ -355,11 +444,65 @@ def test_unstated_is_counted_and_never_drawn_as_a_family(client):
 
 # --- declared and measured --------------------------------------------------
 
-def test_a_declared_seam_is_drawn_with_its_protocol(client):
+def test_a_declared_link_points_from_what_gives_to_what_uses_it(client):
+    """Mutation: draw the implementer towards the publisher, and the ends swap."""
     edges = _edges(_results(client, "/show/family/core/gjgf"))
     seam = [e for e in edges if e["kind"] == "seam"]
     assert [(e["source"], e["target"], e["label"], e["basis"]) for e in seam] == [
-        ("repo::alpha", "repo::beta", "HTTP + schema", "declared")]
+        ("repo::beta", "repo::alpha", "The beta-contract, at a version it pins", "declared")]
+    assert "ci/interop-registry.yaml" in seam[0]["hover"]
+
+
+def test_a_planned_link_has_its_own_look_and_says_what_it_needs(client):
+    """Mutations: draw a planned link as declared, and its basis and look are
+    the declared ones'; leave `needs` out, and the hover does not say them."""
+    results = _results(client, "/show/family/performing/gjgf")
+    planned = [e for e in _edges(results) if e["basis"] == "planned"]
+    assert [(e["source"], e["target"]) for e in planned] == [("repo::hub", "repo::gamma")]
+    assert planned[0]["style"] == "dashed"
+    looks = results["metadata"]["bases"]
+    assert list(looks) == ["claim", "declared", "planned", "measured"]
+    assert planned[0]["color"] == looks["planned"]["color"]
+    assert len({look["color"] for look in looks.values()}) == 4, "two bases share a colour"
+    assert "a stand-in for its hardware; tests" in planned[0]["hover"]
+    assert (results["metadata"]["declared"], results["metadata"]["planned"]) == (1, 1)
+
+
+def test_an_end_made_elsewhere_is_a_node_of_its_own_kind(client):
+    """Mutation: draw every end as a repository. The end is `repo::Elsewhere`,
+    offered as a project that cannot be opened, and this fails."""
+    results = _results(client, "/show/project/hub/gjgf")
+    nodes = _nodes(results)
+    assert nodes["outside::Elsewhere"]["kind"] == "outside"
+    assert nodes["outside::Elsewhere"]["label"] == "Else Where"
+    assert "show" not in nodes["outside::Elsewhere"]
+    assert "repo::Elsewhere" not in nodes
+    assert ("outside::Elsewhere", "repo::hub") in {
+        (e["source"], e["target"]) for e in _edges(results) if e["basis"] == "declared"}
+
+
+def test_the_index_draws_every_link_the_map_holds(corpus, monkeypatch):
+    """Mutation: draw only links with an end in a family. The one between two
+    repositories nobody placed is left out, and this fails."""
+    _write(corpus, dict(MAP, links=[*MAP["links"], {"from": "stray", "to": "loner", "what": "w"}]))
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    results = _results(TestClient(app), "/show/index/gjgf")
+    assert ("repo::stray", "repo::loner") in {(e["source"], e["target"]) for e in _edges(results)}
+
+
+def test_a_private_end_of_a_link_is_not_named(corpus, monkeypatch):
+    """Mutations: name both ends in the hover, and the reference is in it; keep
+    a private row whose id is no reference, and its name is served."""
+    _write(corpus, dict(MAP, systems=[*MAP["systems"], _system("hush", "core", private=True)],
+                        links=[{"from": "private-07", "to": "alpha", "what": "w"},
+                               {"from": "hush", "to": "alpha", "what": "w"}]))
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    client = TestClient(app)
+    results = _results(client, "/show/index/gjgf")
+    declared = [e for e in _edges(results) if e["basis"] == "declared"]
+    assert [e["source"] for e in declared] == ["repo::private-07"]
+    assert "private-07" not in declared[0]["hover"] and "a private member" in declared[0]["hover"]
+    assert "hush" not in json.dumps([results, _results(client, "/show/subjects")])
 
 
 def test_a_measured_link_is_dashed_and_never_places_a_member(client, clones, monkeypatch):
@@ -442,23 +585,27 @@ def test_only_a_measured_link_with_no_declared_seam_is_reported(client, clones, 
     assert "alpha → gamma" in metadata["caveat"]
 
 
+def test_a_planned_link_does_not_declare_a_measured_one(corpus, clones, monkeypatch):
+    """Mutation: count a planned edge as declared. alpha's measured link to
+    gamma is not reported, and this fails."""
+    _write(corpus, dict(MAP, links=[*MAP["links"], {
+        "from": "gamma", "to": "alpha", "what": "w", "planned": True, "needs": []}]))
+    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
+    monkeypatch.setenv("CODECARTO_REPO_ROOTS", str(clones))
+    metadata = _results(TestClient(app), "/show/family/core/gjgf")["metadata"]
+    assert metadata["undeclared"] == [{"source": "alpha", "target": "gamma"}]
+
+
 def test_a_member_with_no_clone_is_named_as_unmeasured(client):
     metadata = _results(client, "/show/family/core/gjgf")["metadata"]
     assert "alpha" in metadata["unread"] and "beta" in metadata["unread"]
 
 
-@pytest.mark.parametrize("inventory", ["absent", "no organisation"])
-def test_an_unknown_organisation_is_not_blamed_on_a_missing_clone(corpus, clones, monkeypatch,
-                                                                  inventory):
+def test_an_unknown_organisation_is_not_blamed_on_a_missing_clone(corpus, clones, monkeypatch):
     # With no organisation no host URL can be matched, so nothing is measured
-    # for any member. The caveat said each "had no clone beside this one",
-    # alpha among them, whose clone is right there. Broken by giving the clone
-    # as the reason whatever the organisation, alpha is blamed again.
-    path = corpus / "status" / "inventory.yaml"
-    if inventory == "absent":
-        path.unlink()
-    else:
-        path.write_text(json.dumps(dict(INVENTORY, generator={})), encoding="utf-8")
+    # for any member, alpha among them, whose clone is right there. Broken by
+    # giving the clone as the reason whatever the organisation, alpha is blamed.
+    _write(corpus, dict(MAP, org=None))
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     monkeypatch.setenv("CODECARTO_REPO_ROOTS", str(clones))
     metadata = _results(TestClient(app), "/show/family/core/gjgf")["metadata"]
@@ -547,15 +694,21 @@ def test_governance_is_unknown_when_the_listing_lacks_this_project_s_branch(
     assert any("shallow or single-branch" in note for note in subjects["notes"])
 
 
-def test_a_flat_schema_draws_as_families_with_no_nesting(corpus, monkeypatch):
-    flat = {"schema": 1, "families": [
-        {"name": "core", "drives": "the corpus", "members": ["qm", "alpha"]}],
-        "unstated": []}
-    (corpus / "families.json").write_text(json.dumps(flat), encoding="utf-8")
-    monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
-    nodes = _nodes(_results(TestClient(app), "/show/index/gjgf"))
-    assert nodes["family::core"]["depth"] == 0
-    assert nodes["repo::alpha"]["depth"] == 1
+def test_subfamilies_and_all_members_are_worked_out_from_the_map(client):
+    """Mutations: count a family's own members alone, and performing holds one;
+    count a shared member once per family, and irl or sound is short of delta."""
+    rows = {f["name"]: f for f in _results(client, "/show/subjects")["families"]}
+    assert rows["performing"]["subfamilies"] == ["sound"]
+    assert {n: (r["members"], r["all_members"]) for n, r in rows.items()} == {
+        "core": (3, 3), "performing": (1, 4), "sound": (3, 3), "irl": (1, 1)}
+
+
+def test_families_within_each_other_answer(corpus):
+    """Mutation: walk the families with nothing seen, and this never returns."""
+    _write(corpus, dict(MAP, families=[
+        {"name": "sound", "within": "irl"}, {"name": "irl", "within": "sound"}]))
+    assert sorted(show_service.read(corpus).families["irl"].all_members) == [
+        "delta", "gamma", "private-07"]
 
 
 def test_a_corpus_named_by_the_override_is_named_without_the_home_directory(
@@ -567,32 +720,30 @@ def test_a_corpus_named_by_the_override_is_named_without_the_home_directory(
     home = tmp_path.as_posix()
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    (corpus / "ci" / "palette.py").unlink()  # a note that names a path
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     client = TestClient(app)
     drawn = _results(client, "/show/index/gjgf")["metadata"]
     subjects = _results(client, "/show/subjects")
-    assert drawn["source"] == "~/qm/families.json", "the home directory was printed"
-    assert drawn["provenance"]["source"] == "~/qm/families.json"
-    assert subjects["provenance"]["source"] == "~/qm/families.json"
-    assert any("~/qm/ci/palette.py" in note for note in subjects["notes"])
+    assert drawn["source"] == "~/qm/ci/systems.py", "the home directory was printed"
+    assert drawn["provenance"]["source"] == "~/qm/ci/systems.py"
+    assert subjects["provenance"]["source"] == "~/qm/ci/systems.py"
     assert not any(home in note for note in drawn["notes"] + subjects["notes"])
     monkeypatch.setenv("CODECARTO_CORPUS", str(tmp_path / "empty"))
     absent = _results(client, "/show/index/gjgf")
-    assert absent["where"] == "~/empty/families.json"
+    assert absent["where"] == "~/empty/ci/systems.py"
     assert home not in absent["problem"]
 
 
 def test_the_pin_is_named_as_it_is_mounted(corpus, monkeypatch):
     monkeypatch.chdir(corpus.parent)
     monkeypatch.setattr(show_service.corpus_root, "SUBMODULE", Path("qm"))
-    assert show_service.read().source == "qm/families.json"
+    assert show_service.read().source == "qm/ci/systems.py"
 
 
 def test_the_seam_is_in_the_liveness_table(client):
     rows = _results(client, "/estate/seams")["seams"]
     families = next(r for r in rows if r["name"] == "families")
-    assert families["ok"] is True and families["schema"] == 2
+    assert families["ok"] is True and families["schema"] == 1
     assert families["panel"] == "show-panel"
 
 
@@ -654,10 +805,7 @@ def test_every_name_on_a_ring_has_room(corpus, monkeypatch):
     # Twelve members, so the ring is as wide as its names need rather than
     # its smallest size.
     crowd = [f"m{i:02d}" for i in range(12)]
-    document = json.loads(json.dumps(FAMILIES))
-    document["families"][0]["members"] += crowd
-    document["families"][0]["all_members"] += crowd
-    (corpus / "families.json").write_text(json.dumps(document), encoding="utf-8")
+    _write(corpus, dict(MAP, systems=[*MAP["systems"], *(_system(name, "core") for name in crowd)]))
     monkeypatch.setenv("CODECARTO_CORPUS", str(corpus))
     monkeypatch.setenv("CODECARTO_REPO_ROOTS", str(corpus.parent / "no-clones"))
     nodes = _nodes(_results(TestClient(app), "/show/family/core/gjgf?layout=Compound"))

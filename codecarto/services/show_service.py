@@ -2,22 +2,24 @@
 
 The corpus's docs site gives each family and each public project a page, with
 pictures a person picked (`ci/showcase.yaml`). This draws the same subjects as
-graphs, from the same claims those pages are generated from, so a page's
-pictures and its showgraph are two readings of one document. The plan is
-`plans/the-triplet.md` in the corpus.
+graphs, so a page's pictures and its showgraph are two readings of one corpus.
+The plan is `plans/the-triplet.md` there.
 
-**THE VOCABULARY IS THE CORPUS'S.** Which families exist, what each drives, which
-sits within which, and who is in each come from `families.json`. Phase and
-attention come from the roster, recency from the inventory, family hues from
-`ci/palette.py`, and seams from `ci/interop-registry.yaml`. A family renamed
-there is renamed here on the next read. Nothing in this module names a family.
+**THE MAP IS THE CORPUS'S, AND SO IS THE SCRIPT THAT MAKES IT.** Which families
+exist, what each drives, which sits within which, who is in each, every
+repository's phase, attention and recency, the family hues and every link come
+from one document. `ci/systems.py` in the corpus joins it from the files that
+state each fact and prints it as JSON. `read` runs that script in the corpus
+checkout, with this interpreter, and joins nothing itself. It is the one thing
+of the corpus this window executes, so `CODECARTO_CORPUS` must name a checkout
+you would run. Nothing in this module names a family.
 
-**EVERY EDGE HAS A BASIS, AND THE THREE ARE NEVER MERGED.**
+**EVERY EDGE HAS A BASIS, AND THE FOUR ARE NEVER MERGED.**
 
-    claim     families.json: a family contains a subfamily or a member, and a
-              repository claimed by two families is a member of each
-    declared  ci/interop-registry.yaml: a repository implements a surface
-              another publishes
+    claim     a family contains a subfamily or a member, and a repository
+              claimed by two families is a member of each
+    declared  the map says one system uses something from another
+    planned   the map says one is to, and what that still needs
     measured  a member's own manifests name another estate repository by its
               URL on the host
 
@@ -25,10 +27,9 @@ A measured edge never places a repository. Family membership is a claim a
 person made (`records/DRAFT-a-family-is-bordered-by-what-it-drives.md` §1), and a
 dependency graph that moved a member would be the measurement asserting it.
 
-**A REPOSITORY IN TWO FAMILIES IS DRAWN ONCE.** Schema 2 made membership a
-relation, not a function, so drawing a shared member inside one family's
-outline would have the picture assert what the document no longer says. On the
-index it sits outside both outlines, with a `member_of` edge to each; on a
+**A REPOSITORY IN TWO FAMILIES IS DRAWN ONCE.** Drawing it inside one family's
+outline would have the picture assert what the map does not say. On the index it
+sits outside both outlines, with a `member_of` edge to each; on a
 family's own graph it sits inside that family, with a `member_of` edge to a
 marker for each other family that claims it.
 
@@ -41,23 +42,27 @@ the code map the corpus's own show document for it holds
 as data: nothing is parsed or fetched to draw it, and a project with no such
 document is drawn alone and counted in the caveat.
 
-**AN ABSENCE IS A SENTENCE.** A corpus with no `families.json`, or one at a
-schema this window does not read, is a `reason`, never an empty estate. A
-roster, an inventory or a registry that is missing is a note in the metadata:
-the graph still draws, and says what it could not see.
+**AN ABSENCE IS A SENTENCE.** A corpus with no `ci/systems.py`, a script that
+fails, or a map this window does not read is a `reason`, never an empty estate.
+What the map leaves out is a note in the metadata: the graph still draws, and
+says what it could not see.
 
-WHAT THIS CANNOT SEE. Whether a claim is true. It reads that a person placed a
-repository in a family and draws that; it cannot tell whether the repository
-drives what the family drives. And a measured edge is only as current as the
-clone it was read from, which this window does not fetch.
+WHAT THIS CANNOT SEE. Whether a claim is true: it draws where a person placed a
+repository, and cannot tell whether the repository drives what the family
+drives. A measured edge is only as current as the clone it was read from, which
+this window does not fetch. And the map is kept until the script or a file it
+names in `read_from` changes, so a change to a module the script imports is not
+seen until then.
 """
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import re
+import subprocess
+import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -65,20 +70,14 @@ from typing import Any
 from codecarto.services import clones
 from codecarto.services import corpus as corpus_root
 
-FAMILIES_FILE = Path("families.json")
-ROSTER_FILE = Path("ci") / "workspace.yaml"
-INVENTORY_FILE = Path("status") / "inventory.yaml"
-INTEROP_FILE = Path("ci") / "interop-registry.yaml"
-PALETTE_FILE = Path("ci") / "palette.py"
+MAP_SCRIPT = Path("ci") / "systems.py"
+MAP_SCHEMA = "systems/1"
+MAP_TIMEOUT = 30
 SHOW_DOCS = Path("docs") / "show"
-
-KNOWN_SCHEMAS = (1, 2)
-"""The `families.json` schemas this window draws. Schema 1 is flat; schema 2
-adds `within`, `subfamilies` and `all_members`."""
 
 PRIVATE = re.compile(r"^private-\d+$")
 
-CLAIM, DECLARED, MEASURED = "claim", "declared", "measured"
+CLAIM, DECLARED, PLANNED, MEASURED = "claim", "declared", "planned", "measured"
 # A project's code, as its show document's code map holds it: no claim, no
 # seam, and nothing measured between repositories.
 PARSED = "parsed"
@@ -88,6 +87,7 @@ PARSED = "parsed"
 LOOK = {
     CLAIM: {"style": "solid", "color": "#8a93a6", "size": 1.5},
     DECLARED: {"style": "solid", "color": "#e0a526", "size": 2.5},
+    PLANNED: {"style": "dashed", "color": "#9c8450", "size": 1.5},
     MEASURED: {"style": "dashed", "color": "#4fb3ad", "size": 1.5},
     PARSED: {"style": "solid", "color": "#56688f", "size": 0.75},
 }
@@ -130,9 +130,12 @@ class Reading:
     generated_at: str = ""
     families: dict[str, Family] = field(default_factory=dict)
     unstated: list[str] = field(default_factory=list)
+    # What the roster claims of each repository on it, and what the host says
+    # of each public one it lists.
     roster: dict[str, dict[str, Any]] = field(default_factory=dict)
     inventory: dict[str, dict[str, Any]] = field(default_factory=dict)
-    surfaces: list[dict[str, Any]] = field(default_factory=list)
+    links: list[dict[str, Any]] = field(default_factory=list)
+    outside: dict[str, dict[str, Any]] = field(default_factory=dict)
     governed: set[str] | None = None
     hues: dict[str, tuple[str, str]] = field(default_factory=dict)
     org: str | None = None
@@ -143,7 +146,7 @@ class Reading:
         return not self.reason
 
     def claimed_by(self, repo: str) -> list[str]:
-        """The families that name `repo` as their own member, in file order."""
+        """The families that name `repo` as their own member, in the map's order."""
         return [f.name for f in self.families.values() if repo in f.members]
 
 
@@ -153,59 +156,6 @@ def _rows(value: Any) -> list[Any]:
     A number or a mapping there is read as nothing rather than iterated.
     """
     return value if isinstance(value, list) else []
-
-
-def _yaml(path: Path, notes: list[str], what: str) -> dict[str, Any]:
-    """A mapping the corpus keeps, or `{}` with a note saying why not."""
-    import yaml
-
-    where = corpus_root.shown(path)
-    if not path.is_file():
-        notes.append(f"no {what} at {where}")
-        return {}
-    try:
-        value = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError:
-        notes.append(f"{where} is not UTF-8, so no {what} was read")
-        return {}
-    except yaml.YAMLError as error:
-        notes.append(f"{where} did not parse: {error}")
-        return {}
-    if value is not None and not isinstance(value, dict):
-        notes.append(f"{where} is not a mapping, so no {what} was read")
-        return {}
-    return value or {}
-
-
-def _hues(path: Path, notes: list[str]) -> dict[str, tuple[str, str]]:
-    """`FAMILY` from the corpus's palette, read as a literal and never executed."""
-    where = corpus_root.shown(path)
-    if not path.is_file():
-        notes.append(f"no palette at {where}; families draw uncoloured")
-        return {}
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError:
-        notes.append(f"{where} is not UTF-8; families draw uncoloured")
-        return {}
-    except SyntaxError as error:
-        notes.append(f"{where} did not parse: {error}")
-        return {}
-    for node in tree.body:
-        if (isinstance(node, ast.Assign) and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name)
-                and node.targets[0].id == "FAMILY"):
-            try:
-                value = ast.literal_eval(node.value)
-            except (ValueError, TypeError):
-                break
-            if not isinstance(value, dict):
-                break
-            return {str(k): (str(v[0]), str(v[1])) for k, v in value.items()
-                    if isinstance(v, (tuple, list)) and len(v) == 2}
-    notes.append(f"{where} declares no FAMILY mapping literal; families "
-                 f"draw uncoloured")
-    return {}
 
 
 def _governed(root: Path, roster: dict[str, dict[str, Any]],
@@ -236,81 +186,153 @@ def _governed(root: Path, roster: dict[str, dict[str, Any]],
     return names
 
 
-def read(corpus: Path | str | None = None) -> Reading:
-    """Everything the showgraphs are drawn from. **Runs nothing but read-only git.**"""
-    root = Path(corpus) if corpus else corpus_root.root()
-    path = root / FAMILIES_FILE
-    where = corpus_root.shown(path)
-    reading = Reading(source=where, root=root)
-    if not path.is_file():
-        reading.reason = (f"no families document at {where}. The "
-                          f"governance pin may predate it.")
-        return reading
+_MAPS: dict[str, tuple[tuple, dict[str, Any]]] = {}
+
+
+def _stamp(root: Path, document: dict[str, Any]) -> tuple[int | None, ...]:
+    """When the script and each file the map was read from last changed."""
+    def changed(path: Path) -> int | None:
+        try:
+            return path.stat().st_mtime_ns
+        except (OSError, ValueError):
+            return None
+    named = [p for p in _rows(document.get("read_from")) if isinstance(p, str)]
+    return tuple(changed(root / path) for path in (MAP_SCRIPT, *named))
+
+
+def _map(root: Path) -> tuple[dict[str, Any], str]:
+    """The corpus's map, or `{}` and why there is none.
+
+    Kept per checkout, and made again when the script or a file the map names
+    in `read_from` changes. A failure is not kept.
+    """
+    where = corpus_root.shown(root / MAP_SCRIPT)
+    forward = ("Move the governance pin forward, or set CODECARTO_CORPUS to a "
+               "checkout that has it.")
+    if not (root / MAP_SCRIPT).is_file():
+        return {}, f"the corpus has no map script at {where}. {forward}"
+    key = str(root.resolve())
+    if key in _MAPS and _MAPS[key][0] == _stamp(root, _MAPS[key][1]):
+        return _MAPS[key][1], ""
+
+    by_hand = f"Run `python {MAP_SCRIPT.as_posix()}` in that checkout to see why."
+    began = time.time_ns()
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError:
-        reading.reason = f"{where} is not UTF-8"
-        return reading
-    except json.JSONDecodeError as error:
-        reading.reason = f"{where} did not parse: {error}"
-        return reading
+        # The script's output is UTF-8 only when its interpreter is told so,
+        # and no compiled file is left in the checkout.
+        done = subprocess.run(
+            [sys.executable, str(MAP_SCRIPT)], cwd=root, stdin=subprocess.DEVNULL,
+            capture_output=True, timeout=MAP_TIMEOUT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"},
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired:
+        return {}, f"{where} did not finish in {MAP_TIMEOUT} seconds. {by_hand}"
+    except OSError:
+        return {}, f"{where} could not be run. {by_hand}"
+    if done.returncode != 0:
+        # What it printed is not repeated: a traceback names places on this disk.
+        return {}, f"{where} failed, with exit code {done.returncode}. {by_hand}"
+    try:
+        document = json.loads(done.stdout.decode("utf-8"))
+    except ValueError:
+        document = None
     if not isinstance(document, dict):
-        reading.reason = f"{where} is not a JSON object"
-        return reading
+        return {}, f"{where} did not print a JSON object. {by_hand}"
+    if document.get("schema") != MAP_SCHEMA:
+        return {}, (f"{where} prints schema {document.get('schema')!r}, and this window "
+                    f"reads {MAP_SCHEMA!r}. {forward}")
+    for part in ("families", "systems"):
+        if not isinstance(document.get(part), list):
+            return {}, f"{where} printed a map whose `{part}` is not a list. {by_hand}"
+    stamp = _stamp(root, document)
+    # A file that changed while the script ran may not be in what it printed.
+    if all(at is None or at <= began for at in stamp):
+        _MAPS[key] = (stamp, document)
+    return document, ""
 
-    schema = document.get("schema")
-    reading.schema = schema if isinstance(schema, int) else None
-    if reading.schema not in KNOWN_SCHEMAS:
-        reading.reason = (f"{where} is at schema {schema!r}; this window "
-                          f"draws schemas {', '.join(map(str, KNOWN_SCHEMAS))}")
-        return reading
-    if document.get("families") is not None and not isinstance(document["families"], list):
-        reading.reason = f"{where}: `families` is not a list"
-        return reading
 
-    for entry in _rows(document.get("families")):
-        if not isinstance(entry, dict) or not entry.get("name"):
-            continue
-        members = [str(m) for m in _rows(entry.get("members"))]
-        within = entry.get("within")
-        reading.families[str(entry["name"])] = Family(
-            name=str(entry["name"]),
-            drives=str(entry.get("drives") or ""),
-            within=within if isinstance(within, str) and within else None,
-            subfamilies=[str(s) for s in _rows(entry.get("subfamilies"))],
-            members=members,
-            all_members=[str(m) for m in _rows(entry.get("all_members")) or members],
-        )
-    reading.unstated = [str(u) for u in _rows(document.get("unstated"))]
-    reading.generated_at = str(document.get("generated_at") or "")
+def read(corpus: Path | str | None = None) -> Reading:
+    """Everything the showgraphs are drawn from.
+
+    Runs the corpus's own map script (`_map`) and read-only git, and nothing else.
+    """
+    root = Path(corpus) if corpus else corpus_root.root()
+    reading = Reading(source=corpus_root.shown(root / MAP_SCRIPT), root=root)
+    document, reading.reason = _map(root)
+    if reading.reason:
+        return reading
+    reading.schema = int(MAP_SCHEMA.rpartition("/")[2])
+    reading.generated_at = str(document.get("as_of") or "")
     reading.commit = corpus_root.commit(root)
 
-    notes = reading.notes
-    roster = _yaml(root / ROSTER_FILE, notes, "roster")
-    for row in _rows(roster.get("repositories")):
-        if isinstance(row, dict) and (row.get("name") or row.get("ref")):
-            reading.roster[str(row.get("name") or row.get("ref"))] = row
+    for entry in document["families"]:
+        if not isinstance(entry, dict) or not entry.get("name"):
+            continue
+        name, within = str(entry["name"]), entry.get("within")
+        reading.families[name] = Family(
+            name=name, drives=str(entry.get("drives") or ""),
+            within=within if isinstance(within, str) and within else None)
+        colours = _rows(entry.get("colours"))
+        if len(colours) == 2:
+            reading.hues[name] = (str(colours[0]), str(colours[1]))
+        else:
+            reading.notes.append(f"the map gives {name} no colours, so it draws uncoloured")
 
-    inventory = _yaml(root / INVENTORY_FILE, notes, "inventory")
-    generator = inventory.get("generator")
-    org = generator.get("org") if isinstance(generator, dict) else None
+    reading.outside = {str(o["id"]): o for o in _rows(document.get("outside"))
+                       if isinstance(o, dict) and o.get("id")}
+    known = set(reading.outside)
+    for row in document["systems"]:
+        name = str(row.get("id") or "") if isinstance(row, dict) else ""
+        # A private repository's id is a reference. Any other may be its name.
+        if not name or (row.get("private") and not PRIVATE.match(name)):
+            continue
+        known.add(name)
+        if row.get("rostered"):
+            claimed = list(dict.fromkeys(str(f) for f in _rows(row.get("family"))))
+            reading.roster[name] = {"family": claimed, **{
+                k: row.get(k) for k in ("role", "phase", "phase_source", "attention", "note")}}
+            for family in claimed:
+                if family in reading.families:
+                    reading.families[family].members.append(name)
+            if not claimed:
+                reading.unstated.append(name)
+        if row.get("on_host") and not row.get("private"):
+            reading.inventory[name] = {"description": row.get("what"),
+                                       "recency": row.get("recency")}
+    for family in reading.families.values():
+        family.subfamilies = [f.name for f in reading.families.values()
+                              if f.within == family.name]
+    for family in reading.families.values():
+        family.all_members = _all_members(reading.families, family.name)
+
+    links = _rows(document.get("links"))
+    reading.links = [link for link in links if isinstance(link, dict)
+                     and all(isinstance(link.get(end), str) and link[end] in known
+                             for end in ("from", "to"))]
+    if len(reading.links) < len(links):
+        reading.notes.append(f"{len(links) - len(reading.links)} link(s) in the map have an "
+                             f"end it does not list, and are not drawn")
+    org = document.get("org")
     reading.org = org if isinstance(org, str) and org else None
-    for row in _rows(inventory.get("repositories")):
-        if isinstance(row, dict) and row.get("name") and not row.get("private"):
-            reading.inventory[str(row["name"])] = row
     if not reading.org:
-        notes.append(f"no organisation is known ({INVENTORY_FILE.as_posix()}'s "
-                     f"generator.org), so nothing is measured: a manifest names a "
-                     f"repository by its URL on the host, and a URL is matched by "
-                     f"the organisation")
-
-    interop = _yaml(root / INTEROP_FILE, notes, "interop registry")
-    reading.surfaces = [s for s in _rows(interop.get("surfaces"))
-                        if isinstance(s, dict) and s.get("id")]
-
-    reading.hues = _hues(root / PALETTE_FILE, notes)
-    reading.governed = _governed(root, reading.roster, notes)
+        reading.notes.append("the map names no organisation, so nothing is measured: a "
+                             "manifest names a repository by its URL on the host, and a "
+                             "URL is matched by the organisation")
+    reading.governed = _governed(root, reading.roster, reading.notes)
     return reading
+
+
+def _all_members(families: dict[str, Family], name: str) -> list[str]:
+    """A family's own members, then those of every family within it, once each."""
+    found: dict[str, None] = {}
+    todo, seen = [name], set()
+    while todo:
+        family = families[todo.pop(0)]
+        if family.name not in seen:
+            seen.add(family.name)
+            found.update(dict.fromkeys(family.members))
+            todo += family.subfamilies
+    return list(found)
 
 
 # --- what can be shown ------------------------------------------------------
@@ -461,33 +483,57 @@ def _edge(graph, source: str, target: str, basis: str, kind: str, label: str,
                    **LOOK[basis], **extra)
 
 
-def _end(value: Any) -> str:
-    """The repository at one end of a surface, `{repo: ...}`, or none."""
-    return str(value.get("repo") or "") if isinstance(value, dict) else ""
+def _outside_node(graph, reading: Reading, name: str) -> str:
+    """A system a link names that is no repository of the organisation's."""
+    node_id = f"outside::{name}"
+    if node_id not in graph:
+        row = reading.outside[name]
+        label = str(row.get("name") or name)
+        graph.add_node(node_id, label=label, kind="outside", shape="diamond",
+                       hover=f"{label} — made elsewhere",
+                       click=f"<p><b>{label}</b> is made elsewhere"
+                             + (f": {row['url']}" if row.get("url") else "") + ".</p>")
+    return node_id
 
 
-def _declared(graph, reading: Reading, drawn: set[str]) -> int:
-    """Every surface with an end among `drawn`, as implementation -> publisher."""
-    count = 0
-    for surface in reading.surfaces:
-        publisher = _end(surface.get("publisher"))
-        protocol = str(surface.get("protocol") or surface["id"])
-        for implementation in _rows(surface.get("implementations")):
-            implementer = _end(implementation)
-            if not publisher or not implementer:
-                continue
-            if publisher not in drawn and implementer not in drawn:
-                continue
-            for name in (publisher, implementer):
-                if name not in drawn:
-                    _repo_node(graph, reading, name, depth=None, elsewhere=True,
-                               hue_of=next(iter(reading.claimed_by(name)), None))
-            _edge(graph, f"repo::{implementer}", f"repo::{publisher}", DECLARED,
-                  "seam", protocol,
-                  hover=f"{implementer} implements {surface['id']}, published by "
-                        f"{publisher} (declared in ci/interop-registry.yaml)")
-            count += 1
-    return count
+def _called(reading: Reading, name: str) -> str:
+    """What a sentence calls one end of a link."""
+    if PRIVATE.match(name):
+        return "a private member"
+    return str((reading.outside.get(name) or {}).get("name") or name)
+
+
+def _links(graph, reading: Reading, drawn: set[str] | None = None) -> tuple[int, int]:
+    """Every link the map holds with an end among `drawn`, or every one of them.
+
+    The direction is the map's: from what gives to what uses it, so a contract
+    points from its publisher to each repository that implements it. Returns
+    how many are declared and how many are planned.
+    """
+    count = {DECLARED: 0, PLANNED: 0}
+    for link in reading.links:
+        ends = (link["from"], link["to"])
+        if drawn is not None and not drawn.intersection(ends):
+            continue
+        source, target = (
+            _outside_node(graph, reading, end) if end in reading.outside else
+            _repo_node(graph, reading, end, depth=None, elsewhere=True,
+                       hue_of=next(iter(reading.claimed_by(end)), None))
+            for end in ends)
+        giver, user = (_called(reading, end) for end in ends)
+        what = str(link.get("what") or "a link")
+        stated = f"(stated in {link.get('source') or 'the corpus'})"
+        if link.get("planned"):
+            needs = "; ".join(str(need) for need in _rows(link.get("needs")))
+            _edge(graph, source, target, PLANNED, "planned", what,
+                  hover=f"{user} is to use this from {giver}: {what}. "
+                        + (f"It still needs {needs}" if needs else "Nothing more is said to be needed")
+                        + f" {stated}")
+        else:
+            _edge(graph, source, target, DECLARED, "seam", what,
+                  hover=f"{user} uses this from {giver}: {what} {stated}")
+        count[PLANNED if link.get("planned") else DECLARED] += 1
+    return count[DECLARED], count[PLANNED]
 
 
 _MANIFESTS_READ: dict[tuple[str, str], dict[str, str]] = {}
@@ -507,8 +553,6 @@ def _manifests(clone: Path) -> dict[str, str] | None:
     key = (str(clone), commit)
     if key in _MANIFESTS_READ:
         return _MANIFESTS_READ[key]
-    import subprocess
-
     request = "".join(f"{commit}:{name}\n" for name in MANIFESTS)
     try:
         done = subprocess.run(["git", "-C", str(clone), "cat-file", "--batch"],
@@ -587,10 +631,11 @@ def _measured(graph, reading: Reading, drawn: set[str],
 
 
 def _undeclared(graph, reading: Reading) -> list[dict[str, str]]:
-    """Measured links no surface declares: seams somebody has not stated.
+    """Measured links the map does not declare, in either direction: seams
+    somebody has not stated. A planned link declares nothing.
 
-    One direction only. A declared seam with no measured link is the ordinary
-    case -- MIDI and OSC appear in no manifest -- and is not reported.
+    A declared seam with no measured link is the ordinary case -- MIDI and OSC
+    appear in no manifest -- and is not reported.
     """
     declared = {(u, v) for u, v, d in graph.edges(data=True) if d.get("basis") == DECLARED}
     declared |= {(v, u) for u, v in declared}
@@ -639,9 +684,9 @@ def family_graph(reading: Reading, name: str, among: list[Path] | None = None):
         outer = _family_node(graph, reading, family.within, depth=None, elsewhere=True)
         _edge(graph, root, outer, CLAIM, "within", "within")
 
-    declared = _declared(graph, reading, drawn)
+    declared, planned = _links(graph, reading, drawn)
     measured, unread = _measured(graph, reading, drawn, among)
-    graph.graph.update(declared=declared, measured=measured, unread=unread,
+    graph.graph.update(declared=declared, planned=planned, measured=measured, unread=unread,
                        undeclared=_undeclared(graph, reading))
     return graph
 
@@ -683,9 +728,9 @@ def index_graph(reading: Reading, among: list[Path] | None = None):
             for name in claimed:
                 _edge(graph, node, f"family::{name}", CLAIM, "member_of", "member of")
 
-    declared = _declared(graph, reading, drawn)
+    declared, planned = _links(graph, reading)
     measured, unread = _measured(graph, reading, drawn, among)
-    graph.graph.update(declared=declared, measured=measured, unread=unread,
+    graph.graph.update(declared=declared, planned=planned, measured=measured, unread=unread,
                        undeclared=_undeclared(graph, reading))
     return graph
 
@@ -848,7 +893,7 @@ def project_graph(reading: Reading, name: str, corpus: Path | str | None = None)
                        hover=f"{entry.get('title')} — claims {entry.get('phase')}")
         _edge(graph, cap_id, node, DECLARED, "lives_in", f"claims {entry.get('phase')}")
 
-    _declared(graph, reading, {name})
+    _links(graph, reading, {name})
     measured, unread = _measured(graph, reading, {name})
     graph.graph.update(measured=measured, unread=unread,
                        records=None if records is None else len(records),
@@ -873,9 +918,10 @@ def caveat(reading: Reading, graph) -> str:
     """The sentences a reader needs before believing the shape."""
     parts = ["Membership is a claim a person made in the roster; this draws it "
              "and cannot tell whether a repository drives what its family "
-             "drives. Solid grey edges are claims, gold edges are seams "
-             "declared in the interop registry, and dashed edges are measured "
-             "from a member's own manifests and never place it."]
+             "drives. Solid grey edges are claims. Gold edges are links the "
+             "corpus declares, from what gives to what uses it, and dashed "
+             "brown ones are planned. Dashed teal edges are measured from a "
+             "member's own manifests and never place it."]
     unread = graph.graph.get("unread") or []
     if unread and not reading.org:
         # Every member is unread then, clone or no clone, and the clone is
@@ -883,7 +929,7 @@ def caveat(reading: Reading, graph) -> str:
         parts.append(f"No organisation is known, so nothing was measured for "
                      f"{len(unread)} member(s): {', '.join(unread)}. A manifest "
                      f"names a repository by its URL on the host, and a URL is "
-                     f"matched by the inventory's organisation.")
+                     f"matched by the map's organisation.")
     elif unread:
         parts.append(f"{len(unread)} member(s) had no clone beside this one, or "
                      f"one git could not read, so nothing was measured for them: "
@@ -916,9 +962,10 @@ def metadata(reading: Reading, graph, options: Any = None) -> dict[str, Any]:
         "layout": getattr(options, "layout", "Kamada Kawai"),
         "type": getattr(options, "type", None),
         "palette_id": getattr(options, "palette_id", "0"),
-        "bases": {basis: dict(LOOK[basis]) for basis in (CLAIM, DECLARED, MEASURED)
+        "bases": {basis: dict(LOOK[basis]) for basis in (CLAIM, DECLARED, PLANNED, MEASURED)
                   + ((PARSED,) if graph.graph.get("subject") == "corpus" else ())},
         "declared": graph.graph.get("declared"),
+        "planned": graph.graph.get("planned"),
         "measured": graph.graph.get("measured"),
         "unread": graph.graph.get("unread") or [],
         "undeclared": graph.graph.get("undeclared") or [],

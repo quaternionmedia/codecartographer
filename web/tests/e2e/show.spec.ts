@@ -5,7 +5,7 @@
  *
  * Drawn against the corpus the browser suite's API reads -- the governance
  * pin, which CI checks out with the submodule. What the pin holds is not
- * asserted; only what any families document draws as. The packing that makes
+ * asserted; only what any map draws as. The packing that makes
  * room for the names is the server's, tested in tests/test_show_router.py,
  * and the trail's wording is pure (tests/pure/show-address.test.mjs).
  */
