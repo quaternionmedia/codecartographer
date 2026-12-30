@@ -85,15 +85,25 @@ test('a code map draws every node it is sent, and names none its zoom draws too 
 });
 
 test("the whole corpus is the index's code view, a switch away from every family", async ({ page }) => {
-  // The pinned corpus holds no code maps, so it is the index's families with
-  // the caveat saying so; what is held here is the address, the route asked
-  // and the way back. Mutation: ask the index's route for its code view --
+  // What is held here is the address, the route asked and the way back, so the
+  // corpus answers with one family: the pinned one's code maps are tens of
+  // thousands of nodes, and drawing those is not what this asks. Mutation: ask the index's route for its code view --
   // every family is drawn again for the whole corpus, and this fails.
   const asked: string[] = [];
   page.on('request', (request) => {
     const url = request.url();
     if (url.includes('/show/corpus/gjgf') || url.includes('/show/index/gjgf')) asked.push(new URL(url).pathname);
   });
+  await page.route('**/show/corpus/gjgf*', (route) => route.fulfill({ json: { status: 200, results: {
+    graph: {
+      nodes: {
+        'family::core': { label: 'core', metadata: { label: 'core', kind: 'family', depth: 0, x: 0, y: 0 } },
+        'repo::one': { label: 'one', metadata: { label: 'one', kind: 'repository', depth: 1, x: 60, y: 0 } },
+      },
+      edges: [{ source: 'family::core', target: 'repo::one', metadata: { kind: 'contains' } }],
+    },
+    metadata: { kind: 'show', subject: 'corpus', bases: {}, caveat: '', notes: [], provenance: {} },
+  } } }));
   await page.goto('/?show=index&view=code');
   await dismissOnboardingModal(page);
   await expect(page.locator('.compound-group circle').first()).toBeAttached({ timeout: SETTLED });
