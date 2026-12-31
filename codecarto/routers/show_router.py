@@ -21,7 +21,7 @@ outlines, palettes and radial menu as a code map.
   drawn says why, rather than being left out.
 
 **AN ABSENCE ANSWERS 200 WITH THE PROBLEM IN `results`**, the rule every estate
-router follows: a corpus whose families document is missing or at a schema this
+router follows: a corpus whose map cannot be made or is at a schema this
 window does not read, a family the corpus does not declare, a repository no
 family or roster entry names, and a private member, which is counted and never
 drawn by name.
@@ -164,7 +164,7 @@ def show_project_views(name: str) -> dict[str, Any]:
     code: dict[str, Any]
     if not reading.org:
         code = {"available": False,
-                "problem": "the inventory names no organisation, so the host address is unknown",
+                "problem": "the corpus's map names no organisation, so the host address is unknown",
                 "remedy": "regenerate status/inventory.yaml with `uv run qm inventory --write`"}
     elif name not in reading.inventory:
         # A repository a family or the roster names is not thereby on the

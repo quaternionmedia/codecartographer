@@ -381,7 +381,7 @@ uv run codecarto show export --corpus ../qm --subject project:carlos,family:perf
 
 | Option | Meaning |
 |---|---|
-| `--corpus` | A checkout of the governance corpus; its `families.json` names the subjects |
+| `--corpus` | A checkout of the governance corpus; its map (`ci/systems.py`) names the subjects. That script is run |
 | `--subject` | `all` (the default): every family, every public project and the index, in that order. Or `index`, `family:<name>` and `project:<name>`, comma-separated |
 | `--out` | Where each subject's folder is written |
 

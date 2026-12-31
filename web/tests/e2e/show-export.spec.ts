@@ -61,8 +61,8 @@ test('a subject is written as its pictures and one show document naming where ea
   expect(Object.keys(shown.views.estate.graph.nodes).length).toBeGreaterThan(5);
   // Mutation: copy the show route's metadata as it answered -- it names the
   // corpus by where the backend found it, and this fails.
-  expect(shown.views.estate.metadata.source).toBe('families.json');
-  expect(shown.views.estate.metadata.provenance.source).toBe('families.json');
+  expect(shown.views.estate.metadata.source).toBe('ci/systems.py');
+  expect(shown.views.estate.metadata.provenance.source).toBe('ci/systems.py');
   // No member has a clone beside this checkout, so the caveat says nothing was
   // measured for them. Mutation: keep the window's wording -- it says
   // "beside this one", and this fails.

@@ -8,7 +8,7 @@ name: Web
 # backend; Playwright starts both servers itself on 27182 and 12340
 # (web/playwright.config.ts).
 #
-# `test:families` is not run here: it reads families.json from a qm clone
+# `test:families` is not run here: it runs ci/systems.py in a qm clone
 # beside this one (web/tests/families/reachable.test.mjs), which a runner does
 # not have, so every case would skip and the check would enforce nothing. The
 # browser suite's moat replay is left out of `e2e` by name for the same reason;

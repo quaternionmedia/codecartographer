@@ -8,8 +8,8 @@
  * its code map, and its system diagram where it declares one.
  *
  * THE VOCABULARY IS THE CORPUS'S. Family names, what each drives, which sits
- * within which, and the hues are the server's reading of `families.json` and
- * `ci/palette.py`; nothing here names a family.
+ * within which, and the hues are the server's reading of the corpus's own map;
+ * nothing here names a family.
  *
  * A VIEW THAT CANNOT BE DRAWN IS OFFERED DISABLED, WITH ITS REASON. A project
  * with no clone beside this one has no system view here, and the button says

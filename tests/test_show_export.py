@@ -12,7 +12,7 @@ from, and refuses what must never be committed. Its checks:
   the roster leaves every other subject's documents current; an edit to a
   project's own family, or to its roster entry, does not.
 - **Nothing machine-scoped is written.** The backend names the corpus it read
-  by where it sits on this disk (`~/repos/qm/qm/families.json`); a document
+  by where it sits on this disk (`~/repos/qm/qm/ci/systems.py`); a document
   carrying that, or any home or drive path, is refused.
 - **An export is whole.** Every subject has its document, and every file a
   document names is there.
@@ -31,7 +31,7 @@ from codecarto.services.show_service import Family, Reading
 
 
 def _reading() -> Reading:
-    reading = Reading(source="families.json", schema=2, commit="abc1234")
+    reading = Reading(source="ci/systems.py", schema=1, commit="abc1234")
     reading.families = {
         "performing": Family(name="performing", drives="a show", subfamilies=["instruments"],
                              members=["stomp"]),
@@ -115,7 +115,7 @@ def test_a_familys_digest_covers_its_nesting_and_the_indexs_covers_every_family(
 
 
 @pytest.mark.parametrize("where", [
-    "~/repos/qm/qm/families.json",
+    "~/repos/qm/qm/ci/systems.py",
     "C:\\Users\\someone\\repos\\qm",
     "c:/users/someone/repos",
     "/home/someone/qm",
@@ -137,7 +137,7 @@ def test_a_document_naming_a_place_on_a_disk_is_refused(where: str) -> None:
 def test_a_document_naming_repositories_and_files_passes() -> None:
     show_export.scrub({
         "provenance": {"claims": {"repo": "quaternionmedia/qm", "commit": "abc1234"}},
-        "views": {"estate": {"metadata": {"source": "families.json"}},
+        "views": {"estate": {"metadata": {"source": "ci/systems.py"}},
                   "code": {"metadata": {"url": "https://github.com/quaternionmedia/carlos"}}},
         "files": {"estate": "estate.svg"},
     })

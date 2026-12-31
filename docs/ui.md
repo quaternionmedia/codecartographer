@@ -226,8 +226,8 @@ drawn no deeper than holds 100 nodes: a large project's directories and files,
 a small one's symbols too, and its members where even those fall short, each
 file a disc of what it holds. A view that cannot be
 drawn here is disabled, with its reason under it. Then the legend: which edges
-are claims, which are declared seams and which are measured. *What this drawing
-can say* holds the caveat and the corpus it was read from, folded. Its line
+are claims, which are declared links, which are planned and which are measured.
+*What this drawing can say* holds the caveat and the corpus it was read from, folded. Its line
 counts the seams nobody has declared and the members nothing measured.
 
 On the canvas a showgraph is a map. Its nodes are drawn two and a half times
@@ -265,7 +265,8 @@ canvas, and the next draw that is not a system view puts back the renderer it
 replaced.
 
 To serve showgraphs from a corpus checkout other than the pin, set
-`CODECARTO_CORPUS` before the server starts. Measured links and the system
+`CODECARTO_CORPUS` before the server starts. The window runs that checkout's
+`ci/systems.py` to read its map. Measured links and the system
 view read clones beside this checkout, or under `CODECARTO_REPO_ROOTS`:
 
 ```sh

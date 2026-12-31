@@ -208,8 +208,8 @@ function streamed(body: string): { nodes: Record<string, unknown>; edges: unknow
  * window's wording fails the export rather than reaching a page.
  */
 function placeless(metadata: Record<string, any>): Record<string, any> {
-  const out: Record<string, any> = { ...metadata, source: 'families.json' };
-  if (out.provenance) out.provenance = { ...out.provenance, source: 'families.json' };
+  const out: Record<string, any> = { ...metadata, source: 'ci/systems.py' };
+  if (out.provenance) out.provenance = { ...out.provenance, source: 'ci/systems.py' };
   if (typeof out.caveat === 'string') {
     out.caveat = out.caveat.replace(
       /had no clone beside this one, or one git could not read,/g, 'had no clone this export could read,');

@@ -25,9 +25,10 @@ change the answer. A liveness table that showed a seam as absent by leaving its
 row out would be a table of what happened to be up, which is not what anybody
 asked.
 
-**THE PROBES RUN NOTHING.** A probe reads one small document or stats one file.
-It does not start a server, parse a repository or index an archive; the remedies
-name the commands that do.
+**THE PROBES RUN ONE SCRIPT AT MOST.** A probe reads one small document or stats
+one file, and the families probe runs the corpus's own map script
+(`show_service.read`). None starts a server, parses a repository or indexes an
+archive; the remedies name the commands that do.
 
 WHAT THIS CANNOT DO. Say that a seam's *content* is right. The harness can
 identify itself and serve a topology whose weights are wrong; the registry can be
@@ -167,7 +168,7 @@ def probe_prose() -> Identity:
 
 
 def probe_families(corpus: Path | str | None = None) -> Identity:
-    """The families document the showgraphs are drawn from."""
+    """The corpus's map, which the showgraphs are drawn from."""
     from codecarto.services import show_service
 
     reading = show_service.read(corpus)

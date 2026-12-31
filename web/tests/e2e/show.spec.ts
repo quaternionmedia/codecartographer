@@ -5,7 +5,7 @@
  *
  * Drawn against the corpus the browser suite's API reads -- the governance
  * pin, which CI checks out with the submodule. What the pin holds is not
- * asserted; only what any families document draws as. The packing that makes
+ * asserted; only what any map draws as. The packing that makes
  * room for the names is the server's, tested in tests/test_show_router.py,
  * and the trail's wording is pure (tests/pure/show-address.test.mjs).
  */
@@ -173,8 +173,14 @@ test('a drawing asked for again while it is opening is asked for once', async ({
   page.on('request', (request) => {
     if (request.url().includes('/show/index/gjgf')) asked.push(request.url());
   });
+  // Held until both clicks are made: an answer between them has opened it, and
+  // a second drawing is then what was asked for.
+  let answer = () => {};
+  const clicked = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route('**/show/index/gjgf*', async (route) => { await clicked; await route.continue(); });
   await draw.click();
   await draw.click();
+  answer();
   await expect(page.locator('.compound-group circle').first()).toBeAttached({ timeout: SETTLED });
   expect(asked).toHaveLength(1);
 });
